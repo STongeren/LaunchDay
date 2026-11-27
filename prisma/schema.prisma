@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Campaign {
+  id                 String     @id @default(cuid())
+  slug               String     @unique
+  title              String
+  blurb              String
+  sellerName         String
+  priceCents         Int
+  depositCents       Int
+  deliveryEstimate   String
+  founderNameKey     String     // HMAC of normalised founder name
+  founderAccountKey  String?    // HMAC of founder IBAN
+  founderEmailDomain String?
+  adminToken         String
+  onBoard            Boolean    @default(true)  // founder opted in to the public Demand Board
+  hidden             Boolean    @default(false) // moderation: hide from the big screen
+  visits             Int        @default(0)
+  createdAt          DateTime   @default(now())
+  backers            Backer[]
+  snapshots          Snapshot[]
+}
+
+model Backer {
+  id              String   @id @default(cuid())
+  campaignId      String
+  campaign        Campaign @relation(fields: [campaignId], references: [id])
+  emailKey        String   // HMAC of normalised email
+  emailDomain     String
+  nameKey         String?  // HMAC of payer name (from Mollie, or demo input)
+  accountKey      String?  // HMAC of payer IBAN (from Mollie, or demo input)
+  cardKey         String?  // Mollie cardFingerprint, HMAC'd
+  ipKey           String?  // HMAC of /24 prefix
+  source          String
+  molliePaymentId String?  @unique
+  mode            String   // mollie-test | mollie-live | simulation
+  status          String   @default("open") // open | paid | failed | canceled | expired | refunding | refunded
+  refundToken     String   @unique
+  createdAt       DateTime @default(now())
+}
+
+// ---- Local Mollie simulator (only used when MOLLIE_SIMULATOR=1) ----
+model SimPayment {
+  id          String      @id // tr_...
+  amountValue String
+  currency    String
+  description String
+  redirectUrl String
+  webhookUrl  String?
+  metadata    String      // JSON
+  status      String      @default("open")
+  method      String?
+  details     String?     // JSON, shaped like Mollie's payment details
+  createdAt   DateTime    @default(now())
+  paidAt      DateTime?
+  refunds     SimRefund[]
+}
+
+model SimRefund {
+  id          String     @id // re_...
+  paymentId   String
+  payment     SimPayment @relation(fields: [paymentId], references: [id])
+  amountValue String
+  currency    String
+  status      String     @default("pending")
+  createdAt   DateTime   @default(now())
+}
+
+model Snapshot {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  payload    String   // canonical JSON that was signed
+  hash       String   // sha256 of payload
+  signature  String   // ed25519 signature of hash, base64
+  createdAt  DateTime @default(now())
+}
