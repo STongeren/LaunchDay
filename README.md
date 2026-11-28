@@ -22,6 +22,8 @@ Setting a new connection URL switches databases. Existing SQLite rows stay in th
 
 #### Supabase production handoff
 
+The Vercel build requires a hosted PostgreSQL `DATABASE_URL`. It rejects SQLite, a missing connection URL, and loopback PostgreSQL addresses. Share the existing public Vercel URL with visitors.
+
 Review the SQL in order before deploying to [Proof production](https://proof-launchday.vercel.app/):
 
 1. `prisma/sql/bootstrap.sql` initializes the private `proof` schema and its six base tables. Run it only against a fresh schema.

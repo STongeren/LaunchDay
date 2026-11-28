@@ -6,7 +6,16 @@ import { loadEnvFile } from "node:process";
 if (existsSync(".env")) loadEnvFile(".env");
 
 const sourceSchema = "prisma/schema.prisma";
-const isPostgres = /^postgres(?:ql)?:\/\//.test(process.env.DATABASE_URL ?? "");
+const databaseUrl = process.env.DATABASE_URL ?? "";
+const isPostgres = /^postgres(?:ql)?:\/\//.test(databaseUrl);
+
+if (process.env.VERCEL) {
+  const remote = isPostgres && URL.canParse(databaseUrl) ? new URL(databaseUrl) : null;
+  if (!remote?.hostname || /^(?:localhost|0\.0\.0\.0|127\..*|\[::1\])$/.test(remote.hostname) || remote.hostname.endsWith(".localhost")) {
+    console.error("Set DATABASE_URL to the hosted PostgreSQL connection in the existing Vercel project. Local databases are only for development.");
+    process.exit(1);
+  }
+}
 let schemaPath = sourceSchema;
 
 if (isPostgres) {
