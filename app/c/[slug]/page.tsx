@@ -90,7 +90,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                 : t("Deducted from the full price of {price}", { price: t.money(c.priceCents) })}</span>
             </div>
             <p className="mt-3 text-sm">{c.event
-              ? t(checkInDeposit ? "Free event. The host checks you in and your full test deposit is returned. No money moves." : "Test checkout only. No real charge or 1% fee applies.")
+              ? t(hackathon ? "Free entry. Your full test deposit is returned when the organizer checks you in."
+                : checkInDeposit ? "Free event. The host checks you in and your full test deposit is returned. No money moves." : "Test checkout only. No real charge or 1% fee applies.")
               : <>{t("Paid to ")}<b className="font-medium">{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</b>{t(" through Mollie.")}</>}</p>
             <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
               <div className="flex justify-between gap-4 py-2">
@@ -106,6 +107,13 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
               </>}
             </dl>
+            {hackathon && (
+              <div className="mt-5 rounded-lg border border-line bg-tint p-4 text-sm">
+                <p className="font-semibold text-brand">{t("Proof never holds your money.")}</p>
+                <p className="mt-1 text-muted">{t("For supported cards, Mollie handles the temporary hold with your card issuer.")}</p>
+                <p className="mt-1 text-muted">{t("This is a simulation. No money is reserved or charged.")}</p>
+              </div>
+            )}
             {hackathon && <div className={`mt-5 rounded-lg border p-4 ${confirmed > 0 ? "border-green-line bg-green-soft" : "border-line bg-tint"}`}>
               <p className={`font-semibold ${confirmed > 0 ? "text-green" : "text-brand"}`}>{t(
                 confirmed === 0 ? "No confirmed test registrations yet"
@@ -120,7 +128,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                   : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} event={Boolean(c.event)} testMode={mollieMode() === "mollie-test"} />}
             </div>
           </div>
-          <p className="hint mt-3">{t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How registration works")}</Link></p>
+          <p className="hint mt-3">{!hackathon && t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How registration works")}</Link></p>
         </section>
       </div>
     </div>
