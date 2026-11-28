@@ -29,8 +29,8 @@ export default function SimCheckout({ id, showPayerFields }: { id: string; showP
       <p className="text-sm text-muted">{t("Use fictional payment details. The simulator does not contact your bank.")}</p>
       <div className="grid grid-cols-2 gap-2 text-sm">
         {(["ideal", "creditcard"] as const).map((m) => (
-          <button key={m} type="button" onClick={() => setMethod(m)}
-            className={`rounded border py-2 ${method === m ? "border-ink bg-ink text-paper" : "border-line"}`}>
+          <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={method === m}
+            className={`rounded-md border px-2 py-2 ${method === m ? "border-brand bg-brand font-semibold text-white" : "border-control-line text-brand hover:bg-tint"}`}>
             {m === "ideal" ? "iDEAL" : t("Card")}
           </button>
         ))}
@@ -54,7 +54,7 @@ export default function SimCheckout({ id, showPayerFields }: { id: string; showP
         </div>
       ))}
 
-      {err && <p className="text-sm text-red">{err}</p>}
+      {err && <p role="alert" className="text-sm text-red">{err}</p>}
       <p className="text-xs text-muted">{t("Pick the outcome, like Mollie's test checkout:")}</p>
       <div className="grid grid-cols-2 gap-2">
         <button className="btn col-span-2" disabled={busy} onClick={() => finish("paid")}>{t("Paid")}</button>

@@ -25,10 +25,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="antialiased">
         <LanguageProvider language={language}>
         {simulation && (
-          <div className="bg-ink px-4 py-1.5 text-center text-xs font-medium text-paper">{t("Simulation: no real payments are made.")}</div>
+          <div className="payment-mode-banner px-4 py-1.5 text-center text-xs font-medium">{t("Simulation: no real payments are made.")}</div>
         )}
         {testMode && (
-          <div className="bg-ink px-4 py-1.5 text-center text-xs font-medium text-paper">{t("Mollie test mode: real Mollie checkout, no real money moves.")}</div>
+          <div className="payment-mode-banner px-4 py-1.5 text-center text-xs font-medium">{t("Mollie test mode: real Mollie checkout, no real money moves.")}</div>
         )}
         <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-5">
           <Link href="/" className="font-display text-2xl font-semibold leading-none">Proof</Link>

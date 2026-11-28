@@ -14,8 +14,8 @@ export default async function Checkout({ params }: { params: Promise<{ id: strin
   if (!p) notFound();
   return (
     <div className="mx-auto max-w-md pt-4">
-      <p className="text-xs font-semibold tracking-wide text-amber">{t("MOLLIE PAYMENT SIMULATION")}</p>
-      <div className="mt-3 rounded-md border border-line bg-white p-5">
+      <p className="inline-block rounded-md bg-amber-soft px-3 py-2 text-xs font-semibold tracking-wide text-amber">{t("MOLLIE PAYMENT SIMULATION")}</p>
+      <div className="panel mt-3 p-5">
         <p className="text-sm text-muted">{p.description}</p>
         <p className="num mt-1 text-4xl font-semibold">{t.money(Math.round(Number(p.amountValue) * 100))}</p>
         <p className="num mt-1 text-xs text-muted">{p.id}</p>

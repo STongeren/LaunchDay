@@ -82,7 +82,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         </section>
 
         <section className="md:pt-8">
-          <div className="border border-ink bg-white p-5">
+          <div className="panel p-5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="num text-4xl font-semibold">{t.money(c.depositCents)}</span>
               <span className="text-right text-sm text-muted">{c.event
@@ -106,8 +106,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
               </>}
             </dl>
-            {hackathon && <div className="mt-5 rounded-md border border-line bg-paper p-4">
-              <p className="font-semibold">{t(
+            {hackathon && <div className={`mt-5 rounded-lg border p-4 ${confirmed > 0 ? "border-green-line bg-green-soft" : "border-line bg-tint"}`}>
+              <p className={`font-semibold ${confirmed > 0 ? "text-green" : "text-brand"}`}>{t(
                 confirmed === 0 ? "No confirmed test registrations yet"
                   : confirmed === 1 ? "{count} registration with a confirmed test deposit" : "{count} registrations with confirmed test deposits",
                 { count: confirmed },

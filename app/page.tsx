@@ -15,7 +15,7 @@ export default async function Home() {
   return (
     <div>
       <section className="pt-10 text-center md:pt-20">
-        <p className="label">{t("Hackathon registrations · Built on Mollie")}</p>
+        <p className="label !text-brand">{t("Hackathon registrations · Built on Mollie")}</p>
         <h1 className="font-display mx-auto mt-6 max-w-4xl text-[12vw] font-semibold leading-[0.95] tracking-[-0.035em] [text-wrap:balance] sm:text-6xl md:text-[68px]">{t("What if you could trust the number of signups?")}</h1>
         <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted md:text-lg">{t("See who has confirmed a place at your hackathon, plan for the right number of people, and check them in at the door.")}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
