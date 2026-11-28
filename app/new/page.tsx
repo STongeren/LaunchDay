@@ -28,7 +28,7 @@ export default function NewCampaign() {
   const t = useTranslator();
   const language = useLanguage();
   const [f, setF] = useState<F>({
-    reservationType: "startup", customEventType: "", title: "", blurb: "", price: "", deposit: "5",
+    reservationType: "event", customEventType: "", title: "", blurb: "", price: "0", deposit: "5",
     deliveryDate: "", eventDate: "", eventTime: "", timeZone: DEFAULT_EVENT_TIME_ZONE,
     sellerName: "", founderEmail: "", founderIban: "", onBoard: true,
   });
@@ -63,6 +63,16 @@ export default function NewCampaign() {
       ...(k === "price" ? { deposit: "" } : {}),
     }));
   };
+
+  function changeReservationType(e: React.ChangeEvent<HTMLSelectElement>) {
+    const reservationType = e.target.value;
+    setF((current) => {
+      const changingMode = (current.reservationType === "startup") !== (reservationType === "startup");
+      return { ...current, reservationType, price: changingMode ? (reservationType === "startup" ? "" : "0") : current.price };
+    });
+    setErr("");
+    setErrors((current) => ({ ...current, reservationType: "", price: "", deposit: "" }));
+  }
 
   async function chooseBranding(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.currentTarget.files?.[0];
@@ -158,13 +168,13 @@ export default function NewCampaign() {
               <select
                 id="reservationType"
                 value={f.reservationType}
-                onChange={set("reservationType")}
+                onChange={changeReservationType}
                 className="appearance-none pr-10! text-ink focus:ring-2 focus:ring-ink/20 focus:outline-none"
               >
-                <option value="startup">{t("Startup pre-order")}</option>
                 <optgroup label={t("Event types")}>
                   {Object.entries(EVENT_TYPES).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                 </optgroup>
+                <option value="startup">{t("Startup pre-order")}</option>
               </select>
               <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-2 w-2 -translate-y-2 rotate-45 border-b border-r border-current text-muted" />
             </div>

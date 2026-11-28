@@ -1,4 +1,5 @@
 export const EVENT_TYPES = {
+  event: "Event",
   workshop: "Workshop",
   meetup: "Meetup",
   conference: "Conference",
