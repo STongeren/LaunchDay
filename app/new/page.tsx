@@ -1,5 +1,7 @@
 "use client";
 import { useTranslator } from "@/components/LanguageProvider";
+import CampaignBrandingImage from "@/components/CampaignBrandingImage";
+import { BRANDING_TYPES, MAX_BRANDING_BYTES, type BrandingStyle } from "@/lib/campaign-branding";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -17,7 +19,10 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 
 export default function NewCampaign() {
   const t = useTranslator();
-  const [f, setF] = useState<F>({ title: "", blurb: "", price: "79", deposit: "5", deliveryEstimate: "", sellerName: "", founderEmail: "", founderIban: "", onBoard: true });
+  const [f, setF] = useState<F>({ title: "", blurb: "", price: "", deposit: "5", deliveryEstimate: "", sellerName: "", founderEmail: "", founderIban: "", onBoard: true });
+  const [brandingStyle, setBrandingStyle] = useState<BrandingStyle>("logo");
+  const [branding, setBranding] = useState<{ name: string; src: string } | null>(null);
+  const [readingImage, setReadingImage] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,10 +41,41 @@ export default function NewCampaign() {
   }
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setErrors({ ...errors, [k]: "" }); };
 
+  async function chooseBranding(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+
+    setReadingImage(true);
+    setErrors((current) => ({ ...current, branding: "" }));
+    try {
+      if (!BRANDING_TYPES.includes(file.type) || file.size > MAX_BRANDING_BYTES) throw new Error();
+      const src = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const preview = new Image();
+      preview.src = src;
+      await preview.decode();
+      setBranding({ name: file.name, src });
+    } catch {
+      setErrors((current) => ({ ...current, branding: "Choose a valid PNG, JPG, or WebP image up to 1 MB." }));
+    } finally {
+      setReadingImage(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || readingImage || errors.branding) return;
     setBusy(true); setErr("");
-    const r = await fetch("/api/campaigns", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) }).catch(() => null);
+    const r = await fetch("/api/campaigns", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...f, brandingStyle, brandingImage: branding?.src }),
+    }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
     if (d.slug) setDone({ slug: d.slug, link: d.dashboardLink });
@@ -67,39 +103,71 @@ export default function NewCampaign() {
   return (
     <div className="grid gap-12 pt-4 md:grid-cols-[1fr_1.15fr] md:gap-16 md:pt-10">
       <section className="md:sticky md:top-10 md:self-start">
-        <p className="label">{t("Create a pre-order page")}</p>
-        <h1 className="font-display mt-4 text-5xl font-semibold leading-[0.95] tracking-tight">{t("Two minutes to a page that proves demand.")}</h1>
-        <ol className="steps mt-10 text-sm">
-          <li><span className="dot num">01</span><span className="pt-1.5"><strong className="font-medium">{t("Describe what you sell.")}</strong><span className="text-muted">{t(" Pick a small deposit. €1 to €5 converts best.")}</span></span></li>
-          <li><span className="dot num">02</span><span className="pt-1.5"><strong className="font-medium">{t("Share your link.")}</strong><span className="text-muted">{t(" Backers reserve through Mollie and can get a full refund before shipping.")}</span></span></li>
-          <li><span className="dot num">03</span><span className="pt-1.5"><strong className="font-medium">{t("Send the certificate.")}</strong><span className="text-muted">{t(" Proof counts unique people, flags fake demand, and signs it for investors.")}</span></span></li>
-        </ol>
+        <h1 className="font-display text-5xl font-semibold leading-[0.95] tracking-tight">{t("Create a pre-order page")}</h1>
+        <p className="mt-5 max-w-sm text-muted">{t("Set up a page for your event or product. Share the link so people can reserve with a deposit through Mollie.")}</p>
       </section>
 
       <form onSubmit={submit} noValidate className="panel">
         <div className="panel-head">
-          <p className="label !text-ink/60">{t("Your pre-order page")}</p>
+          <h2 className="font-display text-lg font-semibold">{t("Page details")}</h2>
           <p className="label">{t("Mollie checkout included")}</p>
         </div>
         <div className="panel-body space-y-5">
-          <Field id="title" label={t("Product name")} error={errors.title && t(errors.title)}><input id="title" value={f.title} onChange={set("title")} placeholder={t("Smart bike bell")} /></Field>
-          <Field id="blurb" label={t("One line about it")} hint={aiNote || "What it is and who it's for. Backers read this first."}>
-            <textarea id="blurb" rows={2} value={f.blurb} onChange={set("blurb")} placeholder={t("A bell that warns cars behind you.")} />
+          <Field id="title" label={t("Product or event name")} error={errors.title && t(errors.title)}><input id="title" value={f.title} onChange={set("title")} placeholder={t("Paris Design Night")} maxLength={80} required /></Field>
+          <Field id="blurb" label={t("Short description (optional)")} hint={aiNote || t("Tell people what they’re reserving and who it’s for.")}>
+            <textarea id="blurb" rows={2} value={f.blurb} onChange={set("blurb")} maxLength={400} />
             <button type="button" onClick={writeWithGpt} disabled={aiBusy} className="btn-ghost mt-2 !min-h-0 !py-1.5 text-xs">{aiBusy ? t("GPT is writing...") : t("Tighten it with GPT")}</button>
           </Field>
+          <Field id="delivery" label={t("Event date or delivery estimate")} error={errors.deliveryEstimate && t(errors.deliveryEstimate)}><input id="delivery" value={f.deliveryEstimate} onChange={set("deliveryEstimate")} placeholder={t("March 2027")} maxLength={40} required /></Field>
+          <fieldset className="space-y-3 rounded-lg border border-line px-4 pb-4">
+            <legend className="px-1 text-sm font-medium">{t("Company branding (optional)")}</legend>
+            <p className="hint" id="branding-hint">{t("Upload a PNG, JPG, or WebP up to 1 MB. Logos sit above the title. Banners are cropped to a wide header.")}</p>
+            <div className="flex flex-wrap gap-4">
+              {(["logo", "banner"] as const).map((style) => (
+                <label key={style} className="inline-flex items-center gap-2 !mb-0">
+                  <input type="radio" name="branding-style" className="!min-h-0 !w-4 !shadow-none" checked={brandingStyle === style} onChange={() => setBrandingStyle(style)} />
+                  {t(style === "logo" ? "Logo" : "Banner")}
+                </label>
+              ))}
+            </div>
+            <div>
+              <label htmlFor="branding">{t("Upload image")}</label>
+              <input id="branding" type="file" accept={BRANDING_TYPES.join(",")} onChange={chooseBranding} disabled={readingImage || busy} aria-describedby="branding-hint" aria-invalid={Boolean(errors.branding)} className="text-sm file:mr-3 file:rounded file:border-0 file:bg-ink file:px-3 file:py-1 file:text-paper" />
+            </div>
+            {readingImage && <p role="status" className="hint">{t("Loading image preview…")}</p>}
+            {branding && (
+              <div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="hint min-w-0 break-all">{t("Preview")} · {branding.name}</p>
+                  <button type="button" className="text-sm underline" disabled={busy} onClick={() => { setBranding(null); setErrors((current) => ({ ...current, branding: "" })); }}>{t("Remove image")}</button>
+                </div>
+                <CampaignBrandingImage src={branding.src} style={brandingStyle} />
+              </div>
+            )}
+            {errors.branding && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert" className="text-sm text-red">{t(errors.branding)}</p>
+                {!branding && <button type="button" className="text-sm underline" onClick={() => setErrors((current) => ({ ...current, branding: "" }))}>{t("Continue without an image")}</button>}
+              </div>
+            )}
+          </fieldset>
+        </div>
+
+        <div className="panel-body space-y-4 border-t border-line">
+          <h2 className="font-display text-lg font-semibold">{t("Price and deposit")}</h2>
           <div className="grid grid-cols-2 gap-4">
-            <Field id="price" label={t("Full price (€)")} error={errors.price && t(errors.price)}><input id="price" inputMode="decimal" value={f.price} onChange={set("price")} /></Field>
-            <Field id="deposit" label={t("Deposit (€)")} error={errors.deposit && t(errors.deposit)} hint={t("Counts toward the price")}><input id="deposit" inputMode="decimal" value={f.deposit} onChange={set("deposit")} /></Field>
+            <Field id="price" label={t("Full price (€)")} error={errors.price && t(errors.price)}><input id="price" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="25" required /></Field>
+            <Field id="deposit" label={t("Deposit (€)")} error={errors.deposit && t(errors.deposit)}><input id="deposit" inputMode="decimal" value={f.deposit} onChange={set("deposit")} required /></Field>
           </div>
-          <Field id="delivery" label={t("Expected delivery")} error={errors.deliveryEstimate && t(errors.deliveryEstimate)} hint={t("An honest estimate builds trust")}><input id="delivery" value={f.deliveryEstimate} onChange={set("deliveryEstimate")} placeholder={t("March 2027")} /></Field>
+          <p className="hint">{t("People pay the deposit when they reserve. It counts toward the full price.")}</p>
         </div>
 
         <div className="panel-body space-y-5 border-t border-line">
           <div>
-            <p className="label">{t("About you")}</p>
-            <p className="hint">{t("Used to catch payments from yourself, so your proof stays honest. Stored as keyed hashes, never shown to anyone.")}</p>
+            <h2 className="font-display text-lg font-semibold">{t("Host or seller details")}</h2>
+            <p className="hint">{t("Your name is public. Your optional email and IBAN help Proof identify payments from your own team.")}</p>
           </div>
-          <Field id="seller" label={t("Your full name (shown as seller)")} error={errors.sellerName && t(errors.sellerName)}><input id="seller" value={f.sellerName} onChange={set("sellerName")} autoComplete="name" /></Field>
+          <Field id="seller" label={t("Public host or seller name")} error={errors.sellerName && t(errors.sellerName)}><input id="seller" value={f.sellerName} onChange={set("sellerName")} maxLength={80} required /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="femail" label={t("Your email (optional)")}><input id="femail" type="email" value={f.founderEmail} onChange={set("founderEmail")} autoComplete="email" /></Field>
             <Field id="fiban" label={t("Your IBAN (optional)")}><input id="fiban" value={f.founderIban} onChange={set("founderIban")} /></Field>
@@ -112,8 +180,8 @@ export default function NewCampaign() {
 
         <div className="panel-foot">
           {err && <p role="alert" className="mb-3 text-sm text-red">{err}</p>}
-          <button className="btn w-full" disabled={busy}>{busy ? t("Publishing...") : t("Publish page")}</button>
-          <p className="hint mt-3 text-center">{t("Free during Launch Day. You can edit nothing after publishing, so read it once more.")}</p>
+          <button className="btn w-full" disabled={busy || readingImage || Boolean(errors.branding)}>{busy ? t("Publishing...") : t("Publish page")}</button>
+          <p className="hint mt-3 text-center">{t("Review your details before publishing. Published pages can’t be edited.")}</p>
         </div>
       </form>
     </div>

@@ -26,6 +26,14 @@ model Campaign {
   createdAt          DateTime   @default(now())
   backers            Backer[]
   snapshots          Snapshot[]
+  branding           CampaignBranding?
+}
+
+model CampaignBranding {
+  campaignId String   @id
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  style      String
+  image      Bytes
 }
 
 model Backer {
