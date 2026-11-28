@@ -2,13 +2,11 @@ import { getLanguage } from "@/lib/language-server";
 import { translator } from "@/lib/language";
 import { LanguageProvider, LanguageSwitch } from "@/components/LanguageProvider";
 import type { Metadata } from "next";
-import { Inter_Tight, Inter, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
+import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
-
-const display = Inter_Tight({ variable: "--font-display", subsets: ["latin"], weight: ["500", "600", "700"] });
-const body = Inter({ variable: "--font-body", subsets: ["latin"] });
-const code = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLanguage());
@@ -23,7 +21,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const testMode = key.startsWith("test_");
   return (
     <html lang={language}>
-      <body className={`${display.variable} ${body.variable} ${code.variable} antialiased`}>
+      <body className="antialiased">
         <LanguageProvider language={language}>
         {simulation && (
           <div className="bg-ink px-4 py-1.5 text-center text-xs font-medium text-paper">{t("Simulation: payments run on a local Mollie simulator. No real money moves.")}</div>

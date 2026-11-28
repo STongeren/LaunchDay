@@ -1,7 +1,7 @@
 import { getTranslator } from "@/lib/language-server";
-import { IBM_Plex_Mono } from "next/font/google";
-
-const receiptFont = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600", "700"] });
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-600.css";
+import "@fontsource/ibm-plex-mono/latin-700.css";
 
 type ReceiptProps = {
   title: string;
@@ -23,7 +23,7 @@ export default async function Certificate({ title, subtitle, unique, raw, outsid
   ];
 
   return (
-    <article className={`proof-receipt ${receiptFont.className}`} aria-labelledby="receipt-title">
+    <article className="proof-receipt" aria-labelledby="receipt-title">
       <header className="proof-receipt-heading">
         <p className="proof-receipt-brand">Proof</p>
         <p className="proof-receipt-kind">{t(sample ? "Sample demand receipt" : "Live demand receipt")}</p>
