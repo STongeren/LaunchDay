@@ -46,6 +46,7 @@ const env = {
   NEXT_TELEMETRY_DISABLED: "1",
   NODE_OPTIONS: nodeOptions.filter(Boolean).join(" "),
   OPENAI_API_KEY: "",
+  PROOF_ORGANIZER_ACCOUNTS: "1",
   PUBLIC_URL: publicUrl,
   SIGNING_KEY,
   VERCEL: "",

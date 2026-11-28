@@ -30,6 +30,23 @@ model Campaign {
   event              EventSettings?
 }
 
+model Organizer {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  passwordHash String
+  events       EventSettings[]
+  sessions     OrganizerSession[]
+}
+
+model OrganizerSession {
+  tokenHash   String    @id
+  organizerId String
+  organizer   Organizer @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
 model EventSettings {
   campaignId String   @id
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
@@ -39,6 +56,10 @@ model EventSettings {
   refundOnCheckIn Boolean @default(false)
   eventType       String?
   customEventType String?
+  organizerId String?
+  organizer Organizer? @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+
+  @@index([organizerId])
 }
 
 model CampaignBranding {

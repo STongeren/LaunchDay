@@ -1,5 +1,6 @@
 import { getLanguage } from "@/lib/language-server";
 import { translator } from "@/lib/language";
+import { organizerAccountsEnabled } from "@/lib/organizer-auth";
 import { LanguageProvider, LanguageSwitch } from "@/components/LanguageProvider";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <nav className="flex flex-wrap items-center gap-2 text-sm sm:gap-5">
             <Link href="/board" className="hidden text-muted hover:text-ink sm:inline">{t("Demand Board")}</Link>
             <Link href="/how" className="hidden text-muted hover:text-ink sm:inline">{t("How we count")}</Link>
+            {organizerAccountsEnabled() && <Link href="/organizer" className="text-muted hover:text-ink">{t("Organizers")}</Link>}
             <Link href="/new" className="btn !min-h-0 !py-2 text-sm">{t("Create a page")}</Link>
             <LanguageSwitch />
           </nav>

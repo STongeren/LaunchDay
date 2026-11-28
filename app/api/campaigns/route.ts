@@ -7,6 +7,7 @@ import { calendarDate, eventStart, todayIn } from "@/lib/campaign-schedule";
 import { isEventType, MAX_CUSTOM_EVENT_TYPE_LENGTH } from "@/lib/event-types";
 import { hmac, normIban, normName } from "@/lib/crypto";
 import { adminCookie, cookieOptions } from "@/lib/admin";
+import { currentOrganizer } from "@/lib/organizer-auth";
 import { baseUrl } from "@/lib/mollie";
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "campaign";
@@ -118,6 +119,7 @@ export async function POST(req: Request) {
   if (RESERVED.has(slug)) slug = `${slug}-${randomBytes(2).toString("hex")}`; // /c/proof is seeded, never claimable
   if (await db.campaign.findUnique({ where: { slug } })) slug = `${slug}-${randomBytes(2).toString("hex")}`;
 
+  const organizer = startAt ? await currentOrganizer() : null;
   const c = await db.campaign.create({
     data: {
       slug, title, blurb, sellerName, priceCents: price, depositCents: deposit, deliveryEstimate,
@@ -129,10 +131,12 @@ export async function POST(req: Request) {
       ...(startAt && { event: { create: {
         startAt, timeZone: b.timeZone, eventType, customEventType: eventType === "other" ? customEventType : null,
         refundOnCheckIn: freeEvent,
+        organizerId: organizer?.id,
       } } }),
       ...(branding && { branding: { create: branding } }),
     },
   });
+  if (organizer) return NextResponse.json({ slug: c.slug, organizerOwned: true });
   const res = NextResponse.json({ slug: c.slug, dashboardLink: `${baseUrl()}/dashboard/${c.slug}/open?key=${c.adminToken}` });
   res.cookies.set(adminCookie(c.slug), c.adminToken, cookieOptions);
   return res;

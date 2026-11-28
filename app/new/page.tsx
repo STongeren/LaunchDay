@@ -38,7 +38,7 @@ export default function NewCampaign() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ slug: string; link: string } | null>(null);
+  const [done, setDone] = useState<{ slug: string; link?: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState("");
@@ -118,21 +118,23 @@ export default function NewCampaign() {
     }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
-    if (d.slug) setDone({ slug: d.slug, link: d.dashboardLink });
+    if (d.slug) setDone({ slug: d.slug, link: d.organizerOwned ? undefined : d.dashboardLink });
     else { setErr(t(d.error ?? "Couldn't create the page. Try again.")); setErrors(d.errors ?? {}); }
   }
 
   if (done) return (
     <div className="slidein mx-auto max-w-xl pt-6">
       <p className="label">{t("Your page is live")}</p>
-      <h1 className="font-display mt-3 text-5xl font-semibold leading-none tracking-tight">{t("Save your dashboard link.")}</h1>
-      <p className="mt-4">{t("This link is the key to your dashboard and your proof. There are no passwords: keep it somewhere safe. This browser already remembers it.")}</p>
-      <div className="panel mt-6 p-5">
-        <p className="num break-all text-sm">{done.link}</p>
-        <button className="btn mt-4 w-full" onClick={async () => { try { await navigator.clipboard.writeText(done.link); setCopied(true); } catch {} }}>
-          {copied ? t("Copied. Now paste it somewhere safe") : t("Copy dashboard link")}
-        </button>
-      </div>
+      <h1 className="font-display mt-3 text-5xl font-semibold leading-none tracking-tight">{t(done.link ? "Save your dashboard link." : "Your event is in My events.")}</h1>
+      {done.link ? <>
+        <p className="mt-4">{t("This link is the key to your dashboard and your proof. There are no passwords: keep it somewhere safe. This browser already remembers it.")}</p>
+        <div className="panel mt-6 p-5">
+          <p className="num break-all text-sm">{done.link}</p>
+          <button className="btn mt-4 w-full" onClick={async () => { if (done.link) try { await navigator.clipboard.writeText(done.link); setCopied(true); } catch {} }}>
+            {copied ? t("Copied. Now paste it somewhere safe") : t("Copy dashboard link")}
+          </button>
+        </div>
+      </> : <a className="mt-4 inline-block underline" href="/organizer">{t("My events")}</a>}
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
         <Link href={`/dashboard/${done.slug}`} className="btn">{t("Open dashboard")}</Link>
         <Link href={`/c/${done.slug}`} className="btn-ghost">{t("See public page")}</Link>

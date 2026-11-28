@@ -8,6 +8,8 @@ With Node.js 22 or newer, run `npm ci` once, then `npm run demo`. Open [Proof on
 
 Keep the server running while showing the demo on this computer or sharing your screen. The server listens on loopback. SQLite data stays in `prisma/dev.db-feedback` between runs. The generated local secrets stay in the ignored `.env.feedback.local`. To use another local port, set `PROOF_DEMO_PORT` before running the command.
 
+Open [Organizers](http://127.0.0.1:3198/organizer) to create a local account. New events published while signed in appear in **My events**. To add an older event, sign in, open its saved private dashboard link and choose **Add to my events**. The account then controls dashboard access. The local account flow uses a password and does not send verification or recovery emails.
+
 ### Database
 
 To run locally against Supabase when it is ready, stop the demo. Open **Connect** in the Proof project dashboard and set `DATABASE_URL` to the **Session pooler** PostgreSQL URL in the ignored `.env` file. Substitute the database password, URL-encode any reserved characters in it, and add `schema=proof&sslmode=require` to the query string. Set the server-side `HMAC_SECRET` and the local `PUBLIC_URL` to match the app's port. For the event refund simulator, set `MOLLIE_SIMULATOR=1` and leave `MOLLIE_API_KEY` empty.
@@ -24,6 +26,7 @@ Review the SQL in order before deploying to [Proof production](https://proof-lau
 2. `prisma/sql/event-schedule.sql` adds `EventSettings`.
 3. `prisma/sql/event-types.sql` adds the event category and custom category fields.
 4. `prisma/sql/event-reservations.sql` adds the private guest list and columns for event policies and refund tracking.
+5. `prisma/sql/organizers.sql` adds organizer accounts, sessions and the event ownership link. Apply this migration before running code that reads event ownership against Supabase. The demo login is enabled by `PROOF_ORGANIZER_ACCOUNTS=1` on a loopback URL.
 
 These files define tables and do not copy existing data. Check which tables already exist before applying SQL. If migrating existing campaigns or certificates, preserve their IDs, relationships, and the existing `HMAC_SECRET` and `SIGNING_KEY`.
 

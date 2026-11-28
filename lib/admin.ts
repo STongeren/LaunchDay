@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { timingSafeEqual } from "crypto";
 import { db } from "./db";
+import { currentOrganizer } from "./organizer-auth";
 
 export const adminCookie = (slug: string) => `proof_admin_${slug}`;
 
@@ -10,10 +11,11 @@ export function sameToken(a: string | undefined, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** The campaign if this browser holds its dashboard cookie, else null */
+/** Account-owned events require the owning session. Older pages use their private link. */
 export async function campaignForAdmin(slug: string) {
-  const c = await db.campaign.findUnique({ where: { slug } });
+  const c = await db.campaign.findUnique({ where: { slug }, include: { event: { select: { organizerId: true } } } });
   if (!c) return null;
+  if (c.event?.organizerId) return (await currentOrganizer())?.id === c.event.organizerId ? c : null;
   const jar = await cookies();
   return sameToken(jar.get(adminCookie(slug))?.value, c.adminToken) ? c : null;
 }

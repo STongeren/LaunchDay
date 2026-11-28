@@ -7,6 +7,8 @@ import { campaignForAdmin } from "@/lib/admin";
 import { analyse, FLAG_TEXT, type Flag } from "@/lib/signals";
 import { baseUrl, isSimulator } from "@/lib/mollie";
 import { checkIn } from "./check-in";
+import { claimEvent } from "./claim";
+import { currentOrganizer, organizerAccountsEnabled } from "@/lib/organizer-auth";
 import CopyButton from "@/components/CopyButton";
 import SnapshotButton from "@/components/SnapshotButton";
 import ProofStrip from "@/components/ProofStrip";
@@ -40,12 +42,14 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         <p className="label">{t("Founder dashboard")}</p>
         <h1 className="font-display mt-3 text-5xl leading-none">{t("Open your saved dashboard link.")}</h1>
         <p className="mt-4">{t("This dashboard opens with the private link you saved when you published your page. Open that link on this device and you'll land here.")}</p>
+        {organizerAccountsEnabled() && <Link href="/organizer" className="mt-4 block underline">{t("Organizer sign-in")}</Link>}
         <Link href={`/c/${slug}`} className="mt-6 inline-block underline">{t("See the public page instead")}</Link>
       </div>
     );
   }
   const c = (await db.campaign.findUnique({ where: { slug }, include: { event: true, backers: true, snapshots: { orderBy: { createdAt: "desc" }, take: 5 } } }))!;
   if (c.event) {
+    const canClaim = !c.event.organizerId && organizerAccountsEnabled() && Boolean(await currentOrganizer());
     const showCheckIn = c.event.refundOnCheckIn && isSimulator();
     const checkInFailed = (await searchParams)["check-in"] === "unavailable";
     const guests = await db.eventReservation.findMany({
@@ -57,6 +61,11 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
       <div className="space-y-6 pt-2">
         <p className="label">{t("Event dashboard / private")}</p>
         <h1 className="font-display text-4xl leading-tight">{c.title}</h1>
+        {c.event.organizerId && <Link href="/organizer" className="underline">{t("My events")}</Link>}
+        {canClaim && <form action={claimEvent.bind(null, slug)}>
+          <button className="btn-ghost">{t("Add to my events")}</button>
+          <p className="hint mt-2">{t("Once added, this event is managed through your organizer account.")}</p>
+        </form>}
         <dl className="panel grid gap-5 p-5 sm:grid-cols-2">
           <div>
             <dt className="label">{t("Event starts")}</dt>
