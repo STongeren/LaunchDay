@@ -7,6 +7,8 @@
   "Proof never holds your money.": "Proof ne détient jamais votre argent.",
   "For supported cards, Mollie handles the temporary hold with your card issuer.": "Pour les cartes compatibles, Mollie gère le blocage temporaire du montant avec l’émetteur de votre carte.",
   "This is a simulation. No money is reserved or charged.": "Il s’agit d’une simulation. Aucun montant n’est bloqué ni débité.",
+  "Mollie test checkout. No money is reserved or charged.": "Paiement Mollie en mode test. Aucun montant n’est bloqué ni débité.",
+  "Your organizer has checked you in. No real money was charged.": "Votre organisateur a enregistré votre arrivée. Aucun montant réel n’a été débité.",
   "Free entry. Your full test deposit is returned when the organizer checks you in.": "L’entrée est gratuite. Votre caution de test vous est intégralement remboursée lorsque l’organisateur enregistre votre arrivée.",
   "How many people should you plan for?": "Combien de personnes faut-il prévoir ?",
   "Ordering food, setting out chairs, or choosing a venue? Proof shows how many people have confirmed with a refundable deposit, so you can plan your hackathon with a clearer headcount.": "Combien de repas commander, de chaises installer et quelle salle choisir ? Proof vous indique combien de personnes ont confirmé leur inscription en versant une caution remboursable. Vous pouvez ainsi préparer votre hackathon avec une estimation plus précise.",

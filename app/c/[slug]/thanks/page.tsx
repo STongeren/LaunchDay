@@ -35,8 +35,10 @@ export default async function Thanks({ params, searchParams }: { params: Promise
   }
   const s = backer.status;
   const c = backer.campaign;
-  const copy = s === "refunded" && c.event?.refundOnCheckIn && backer.mode === "simulation"
+  const copy = s === "refunded" && c.event?.refundOnCheckIn && backer.mode !== "mollie-live"
     ? { title: "Test deposit fully refunded", body: "The host checked you in. Your total cost was €0." }
+    : s === "refunding" && c.event?.refundOnCheckIn
+    ? { title: "Refund requested", body: "Your organizer has checked you in. No real money was charged." }
     : s === "paid" && c.event
     ? { title: "Reservation confirmed.", body: "Your test deposit is confirmed." }
     : COPY[s] ?? { title: s, body: "" };

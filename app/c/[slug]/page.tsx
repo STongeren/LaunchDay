@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { analyse } from "@/lib/signals";
-import { baseUrl, hasEventTestPayments, isSimulator, mollieMode } from "@/lib/mollie";
+import { baseUrl, hasEventTestPayments, mollieMode } from "@/lib/mollie";
 import LiveCounter from "@/components/LiveCounter";
 import PledgeForm from "@/components/PledgeForm";
 import BackedBanner from "@/components/BackedBanner";
@@ -34,13 +34,14 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   const closed = c.event && c.event.startAt.getTime() <= Date.now();
   const checkInDeposit = c.event?.refundOnCheckIn === true;
   const hackathon = c.event?.eventType === "hackathon";
-  const eventTestPayments = checkInDeposit ? isSimulator() : hasEventTestPayments();
+  const eventTestPayments = hasEventTestPayments();
+  const simulation = mollieMode() === "simulation";
   const confirmed = hackathon ? (await db.backer.findMany({
     where: {
-      campaignId: c.id, mode: "simulation", molliePaymentId: { not: null },
+      campaignId: c.id, mode: { in: ["simulation", "mollie-test"] }, molliePaymentId: { not: null },
       OR: [
         { status: "paid", reservation: { is: { cancelledAt: null } } },
-        { status: "refunded", reservation: { is: { checkedInAt: { not: null }, cancelledAt: null, refundStatus: "refunded" } } },
+        { status: { in: ["refunding", "refunded"] }, reservation: { is: { checkedInAt: { not: null }, cancelledAt: null } } },
       ],
     },
     select: { emailKey: true },
@@ -111,7 +112,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
               <div className="mt-5 rounded-lg border border-line bg-tint p-4 text-sm">
                 <p className="font-semibold text-brand">{t("Proof never holds your money.")}</p>
                 <p className="mt-1 text-muted">{t("For supported cards, Mollie handles the temporary hold with your card issuer.")}</p>
-                <p className="mt-1 text-muted">{t("This is a simulation. No money is reserved or charged.")}</p>
+                <p className="mt-1 text-muted">{t(simulation ? "This is a simulation. No money is reserved or charged." : "Mollie test checkout. No money is reserved or charged.")}</p>
               </div>
             )}
             {hackathon && <div className={`mt-5 rounded-lg border p-4 ${confirmed > 0 ? "border-green-line bg-green-soft" : "border-line bg-tint"}`}>
@@ -124,7 +125,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             </div>}
             <div className="mt-5">
               {closed ? <p className="text-sm">{t("Reservations are closed for this event.")}</p>
-                : c.event && !eventTestPayments ? <p className="text-sm">{t(checkInDeposit ? "Refundable check-in deposits are available in the simulator." : "Event deposits are only available in test mode.")}</p>
+                : c.event && !eventTestPayments ? <p className="text-sm">{t("Event deposits are only available in test mode.")}</p>
                   : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} event={Boolean(c.event)} testMode={mollieMode() === "mollie-test"} />}
             </div>
           </div>

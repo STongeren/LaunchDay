@@ -34,7 +34,7 @@ These files define tables and do not copy existing data. Check which tables alre
 
 Set `DATABASE_URL`, `PUBLIC_URL`, `HMAC_SECRET`, and `SIGNING_KEY` in Vercel's Production environment. Keep the original Mollie test configuration, or configure `MOLLIE_SIMULATOR=1` and `MOLLIE_SIMULATOR_SECRET` for a simulated checkout. Use `npm run build` to generate Prisma for the selected database provider.
 
-Event deposits require the Mollie simulator or a test key. Free events with a refundable deposit use the simulator. The host can check in a paid reservation in the private dashboard and return its entire simulated deposit. The event demo illustrates cancellation and no-shows. Proof applies no no-show charge or 1% fee in this test flow.
+Event deposits require the Mollie simulator or a Mollie test key. The host can check in and request a full test refund from the private dashboard. The simulator confirms refunds immediately. Mollie test refunds may remain requested or require review. Proof applies no no-show charge or 1% fee in this test flow.
 
 Mollie supports holding funds on supported cards with manual capture. Check-in can release an authorization. A later review would have to account for the consent terms, cancellation, evidence, an appeal window, and the payment-specific `captureBefore` deadline before any no-show capture. iDEAL is absent from Mollie's manual-capture list. [Mollie authorization guide](https://docs.mollie.com/docs/place-a-hold-for-a-payment)
 
