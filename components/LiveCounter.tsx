@@ -1,10 +1,12 @@
 "use client";
+import { useTranslator } from "@/components/LanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import ProofStrip from "./ProofStrip";
 
 type S = { raw: number; unique: number; score: number; outsideShare: number };
 
 export default function LiveCounter({ slug, initial }: { slug: string; initial: S }) {
+  const t = useTranslator();
   const [s, setS] = useState(initial);
   const [bump, setBump] = useState(0);
   const last = useRef(initial);
@@ -25,14 +27,14 @@ export default function LiveCounter({ slug, initial }: { slug: string; initial: 
       <div className="flex items-end gap-6">
         <div>
           <div key={bump} className={`num text-6xl font-semibold leading-none ${bump ? "bump text-green" : ""}`}>{s.unique}</div>
-          <div className="label mt-2">Unique backers</div>
+          <div className="label mt-2">{t("Unique backers")}</div>
         </div>
         <div className="pb-1">
           <div className="num text-2xl leading-none text-muted">{s.raw}</div>
-          <div className="label mt-2">Payments</div>
+          <div className="label mt-2">{t("Payments")}</div>
         </div>
       </div>
-      <p className="hint mt-3">Unique means different people: several payments by one person count once.</p>
+      <p className="hint mt-3">{t("Unique means different people: several payments by one person count once.")}</p>
       <div className="mt-4"><ProofStrip unique={s.unique} /></div>
     </div>
   );

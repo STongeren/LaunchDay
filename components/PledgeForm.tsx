@@ -1,14 +1,16 @@
 "use client";
+import { useTranslator } from "@/components/LanguageProvider";
 import { useState } from "react";
 
 export default function PledgeForm({ slug, source, deposit }: { slug: string; source: string; deposit: string }) {
+  const t = useTranslator();
   const [email, setEmail] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function go(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setErr("Enter a valid email so we can confirm your reservation."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setErr(t("Enter a valid email so we can confirm your reservation.")); return; }
     setBusy(true); setErr("");
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10_000);
@@ -19,9 +21,9 @@ export default function PledgeForm({ slug, source, deposit }: { slug: string; so
       });
       const d = await r.json().catch(() => ({}));
       if (d.checkoutUrl) { location.href = d.checkoutUrl; return; }
-      setErr(d.error ?? "Couldn't start the payment. Nothing was charged. Try again.");
+      setErr(t(d.error ?? "Couldn't start the payment. Nothing was charged. Try again."));
     } catch {
-      setErr("Couldn't reach Mollie. Nothing was charged. Try again.");
+      setErr(t("Couldn't reach Mollie. Nothing was charged. Try again."));
     } finally {
       clearTimeout(timer);
       setBusy(false);
@@ -30,14 +32,14 @@ export default function PledgeForm({ slug, source, deposit }: { slug: string; so
 
   return (
     <form onSubmit={go} noValidate>
-      <label htmlFor="email">Your email</label>
+      <label htmlFor="email">{t("Your email")}</label>
       <input id="email" type="email" inputMode="email" autoComplete="email" value={email}
-        onChange={(e) => { setEmail(e.target.value); setErr(""); }} placeholder="you@example.com" />
-      <p className="hint">Only used to count you once and to confirm your reservation.</p>
+        onChange={(e) => { setEmail(e.target.value); setErr(""); }} placeholder={t("you@example.com")} />
+      <p className="hint">{t("Only used to count you once and to confirm your reservation.")}</p>
       {err && <p role="alert" className="mt-3 text-sm text-red">{err}</p>}
       {/* Sticky on phones so the main action is always in reach */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper p-3 md:static md:mt-4 md:border-0 md:bg-transparent md:p-0">
-        <button className="btn w-full" disabled={busy}>{busy ? "Opening Mollie checkout..." : `Reserve for ${deposit}`}</button>
+        <button className="btn w-full" disabled={busy}>{busy ? t("Opening Mollie checkout...") : t("Reserve for {deposit}", { deposit })}</button>
       </div>
     </form>
   );

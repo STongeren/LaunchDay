@@ -2,7 +2,8 @@
  * OpenAI layer. Everything here degrades gracefully: without OPENAI_API_KEY (or on any error or timeout)
  * the callers get null and fall back to plain, deterministic text, so the product never depends on the key.
  * Only aggregate numbers and the founder's own product text are sent, never backer data.
- */
+*/
+import { translator, type Language } from "./language";
 
 export const aiEnabled = () => !!(process.env.OPENAI_API_KEY ?? "").trim();
 export const aiModel = () => (process.env.OPENAI_MODEL ?? "gpt-5-mini").trim();
@@ -40,11 +41,11 @@ export async function ask(system: string, user: string, { maxTokens = 300, timeo
 }
 
 /** Turns a founder's rough sentence into a tight pre-order blurb and an honest delivery hint. */
-export async function writeBlurb(title: string, rough: string): Promise<{ blurb: string; delivery: string } | null> {
+export async function writeBlurb(title: string, rough: string, language: Language = "en"): Promise<{ blurb: string; delivery: string } | null> {
   const out = await ask(
-    "You write pre-order pages for early-stage products. Plain English, no hype words (revolutionary, seamless, game-changing), no emoji, no exclamation marks. " +
+    `You write pre-order pages for early-stage products. Write in plain ${language === "fr" ? "French" : "English"}, without hype, emoji, or exclamation marks. ` +
       "Return JSON: {\"blurb\": string, \"delivery\": string}. blurb: at most 2 sentences, at most 220 characters, says what it is and who it is for. " +
-      "delivery: a realistic month and year at least 4 months from now, like \"March 2027\". Invent nothing about features the founder did not mention.",
+      "delivery: a realistic month and year in the requested language, at least 4 months from now. Invent nothing about features the founder did not mention.",
     `Product name: ${title.slice(0, 80)}\nFounder's rough description: ${rough.slice(0, 400)}`,
     { maxTokens: 200, json: true },
   );
@@ -62,23 +63,34 @@ export type SummaryInput = {
 };
 
 /** Two or three sentences an investor can read in ten seconds. Not part of the signed payload. */
-export async function investorSummary(s: SummaryInput): Promise<{ text: string; ai: boolean }> {
+export async function investorSummary(s: SummaryInput, language: Language = "en"): Promise<{ text: string; ai: boolean }> {
   const facts =
     `Product: ${s.title}\nUnique paying people: ${s.unique}\nRaw payments: ${s.raw}\nShare from outside the founder's network: ${s.outsideShare}%\n` +
     `Credibility score: ${s.score}/100\nDeductions: ${s.breakdown.length ? s.breakdown.map((b) => `${b.reason} (${b.points})`).join("; ") : "none"}\n` +
     `Visitors who backed: ${s.conversion}% of ${s.visits} visits\nRefunds: ${s.refunds}\nSources: ${Object.entries(s.sources).map(([k, v]) => `${k}=${v}`).join(", ") || "none"}\nPayment mode: ${s.mode}`;
   const out = await ask(
-    "You are a sceptical seed investor's analyst. Read the demand numbers for a pre-order campaign and write 2 or 3 short sentences in plain English for the investor. " +
+    `You are a sceptical seed investor's analyst. Read the demand numbers for a pre-order campaign and write 2 or 3 short sentences in plain ${language === "fr" ? "French" : "English"} for the investor. ` +
       "Lead with the single most important fact. Name the biggest doubt if there is one. Never invent numbers, never use hype, no emoji, no bullet points, at most 60 words. " +
       "If payment mode is a test mode, do not mention it; that is shown elsewhere.",
     facts,
     { maxTokens: 160 },
   );
   if (out) return { text: out, ai: true };
-  return { text: fallbackSummary(s), ai: false };
+  return { text: fallbackSummary(s, language), ai: false };
 }
 
-export function fallbackSummary(s: SummaryInput): string {
+export function fallbackSummary(s: SummaryInput, language: Language = "en"): string {
+  const t = translator(language);
+  if (language === "fr") {
+    if (s.unique === 0) return "Aucun soutien n’a encore versé d’acompte. Les premiers paiements indépendants aideront à évaluer la demande.";
+    const duplicates = s.raw - s.unique;
+    const paid = s.unique === 1 ? "Une personne a versé un acompte" : `${s.unique} personnes distinctes ont versé un acompte`;
+    const merged = duplicates > 0 ? ` après regroupement de ${duplicates} paiement${duplicates === 1 ? "" : "s"} répété${duplicates === 1 ? "" : "s"}` : "";
+    const parts = [`${paid}${merged}.`, `${s.outsideShare} % des soutiens proviennent de l’extérieur du réseau du fondateur.`];
+    if (s.breakdown.length) parts.push(`Principal point d’attention : ${t.reason(s.breakdown[0].reason)}.`);
+    else if (s.score >= 90) parts.push("Aucun signal ne réduit le score de crédibilité.");
+    return parts.join(" ");
+  }
   if (s.unique === 0) return "No paying backers yet, so there is nothing to judge. The first ten independent deposits say more than any waitlist.";
   const dupes = s.raw - s.unique;
   const parts = [`${s.unique} different people paid a deposit${dupes > 0 ? `, after merging ${dupes} repeat payment${dupes === 1 ? "" : "s"}` : ""}.`];
