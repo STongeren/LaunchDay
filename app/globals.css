@@ -98,7 +98,12 @@ label { display: block; font-size: .82rem; font-weight: 500; color: var(--ink); 
 .marquee:hover .marquee-track { animation-play-state: paused; }
 .fade-x { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .fade-x-dark { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { display: block; width: 100%; animation: none; }
+  .marquee-row { flex-wrap: wrap; justify-content: center; row-gap: .75rem; white-space: normal; }
+  .marquee-row[aria-hidden="true"] { display: none; }
+  .fade-x, .fade-x-dark { -webkit-mask-image: none; mask-image: none; }
+}
 
 /* The slot covers the top edge of the paper as it feeds out. */
 .receipt-printer { position: relative; isolation: isolate; }

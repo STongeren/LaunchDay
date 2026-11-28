@@ -3,13 +3,14 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-700.css";
 
+export const exampleAttendance = [
+  ["Confirmed registrations", 36],
+  ["Checked in", 32],
+  ["Test deposits returned", 32],
+] as const;
+
 export default async function HackathonReceipt() {
   const t = await getTranslator();
-  const rows = [
-    [t("Confirmed registrations"), 36],
-    [t("Checked in"), 32],
-    [t("Test deposits returned"), 32],
-  ];
 
   return (
     <article className="proof-receipt" aria-labelledby="receipt-title">
@@ -19,9 +20,9 @@ export default async function HackathonReceipt() {
         <h2 id="receipt-title">Launch Day Paris</h2>
       </header>
       <dl className="proof-receipt-lines">
-        {rows.map(([label, value], index) => (
+        {exampleAttendance.map(([label, value], index) => (
           <div key={label} className={index === 0 ? "proof-receipt-total" : undefined}>
-            <dt>{label}</dt>
+            <dt>{t(label)}</dt>
             <dd>{value}</dd>
           </div>
         ))}
