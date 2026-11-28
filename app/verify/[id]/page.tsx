@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/language-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -22,6 +23,7 @@ type P = {
 const SOURCE_TEXT: Record<string, string> = { simulation: "local Mollie simulator", "mollie-test": "Mollie test mode", "mollie-live": "Mollie live payments", none: "no payments yet" };
 
 export default async function Verify({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getTranslator();
   const { id } = await params;
   const s = await db.snapshot.findUnique({ where: { id }, include: { campaign: { include: { backers: true } } } });
   if (!s) notFound();
@@ -35,15 +37,15 @@ export default async function Verify({ params }: { params: Promise<{ id: string 
   return (
     <div className="max-w-3xl space-y-10 pt-2">
       <div className={`border p-4 ${valid ? "border-green bg-white" : "border-red bg-white"}`}>
-        <p className={`font-medium ${valid ? "text-green" : "text-red"}`}>{valid ? "Signature valid. These numbers are exactly what Proof measured." : "Signature invalid. This certificate was altered."}</p>
+        <p className={`font-medium ${valid ? "text-green" : "text-red"}`}>{valid ? t("Signature valid. These numbers are exactly what Proof measured.") : t("Signature invalid. This certificate was altered.")}</p>
         <BrowserVerdict payload={s.payload} signature={s.signature} publicKeyPem={pem} />
-        <p className="hint">Signed {p.generatedAt.slice(0, 16).replace("T", " ")} UTC from {p.dataSource.map((d) => SOURCE_TEXT[d] ?? d).join(", ")}.{!live && " During the hackathon no real money moves; the counting works the same with live payments."}</p>
+        <p className="hint">{t("Signed ")}{p.generatedAt.slice(0, 16).replace("T", " ")}{t(" UTC from ")}{p.dataSource.map((d) => t(SOURCE_TEXT[d] ?? d)).join(", ")}.{!live && t(" During the hackathon no real money moves; the counting works the same with live payments.")}</p>
       </div>
 
       <div>
-        <p className="label">Unique payer certificate</p>
-        <h1 className="font-display mt-2 text-6xl leading-none">{p.campaign.title}</h1>
-        <p className="mt-2 text-muted">by {p.campaign.seller} / €{p.campaign.depositEUR} deposit on a €{p.campaign.priceEUR} product</p>
+        <p className="label">{t("Unique payer certificate")}</p>
+        <h1 className="font-display mt-2 text-6xl leading-none">{p.campaign.slug === "proof" ? t(p.campaign.title) : p.campaign.title}</h1>
+        <p className="mt-2 text-muted">{t("by {seller} / {deposit} deposit on a {price} product", { seller: p.campaign.slug === "proof" ? t(p.campaign.seller) : p.campaign.seller, deposit: t.money(p.campaign.depositEUR * 100), price: t.money(p.campaign.priceEUR * 100) })}</p>
         <div className="mt-6"><ProofStrip unique={p.uniqueBackers} /></div>
       </div>
 
@@ -52,44 +54,44 @@ export default async function Verify({ params }: { params: Promise<{ id: string 
       </Suspense>
 
       <div className="grid gap-px border border-line bg-line sm:grid-cols-4">
-        {[[p.uniqueBackers, "Unique people"], [p.rawPayments, "Payments"], [`${p.outsideNetworkShare}%`, "Outside founder network"], [`${p.credibilityScore}/100`, "Credibility"]].map(([v, l]) => (
+        {[[p.uniqueBackers, t("Unique people")], [p.rawPayments, t("Payments")], [t.percent(p.outsideNetworkShare), t("Outside founder network")], [`${p.credibilityScore}/100`, t("Credibility")]].map(([v, l]) => (
           <div key={String(l)} className="bg-white p-4"><div className="num text-3xl font-semibold">{v}</div><div className="label mt-1">{l}</div></div>
         ))}
       </div>
 
       {(since.backers !== 0 || since.refunds !== 0) && (
-        <p className="border-l-2 border-ink pl-3 text-sm">Since this certificate: {since.backers >= 0 ? "+" : ""}{since.backers} unique backers, {since.refunds} refunds (live, unsigned).</p>
+        <p className="border-l-2 border-ink pl-3 text-sm">{t("Since this certificate: ")}{since.backers >= 0 ? "+" : ""}{since.backers}{t(" unique backers, ")}{since.refunds}{t(" refunds (live, unsigned).")}</p>
       )}
 
       <div className="grid gap-8 text-sm sm:grid-cols-2">
         <div>
-          <h2 className="label">Why the score is {p.credibilityScore}</h2>
+          <h2 className="label">{t("Why the score is ")}{p.credibilityScore}</h2>
           <ul className="mt-2 divide-y divide-line border-y border-line">
-            {(p.scoreBreakdown ?? []).map((b) => <li key={b.reason} className="flex justify-between gap-4 py-1.5"><span>{b.reason}</span><span className="num text-red">{b.points}</span></li>)}
-            {!(p.scoreBreakdown ?? []).length && <li className="py-1.5 text-muted">No deductions.</li>}
+            {(p.scoreBreakdown ?? []).map((b) => <li key={b.reason} className="flex justify-between gap-4 py-1.5"><span>{t.reason(b.reason)}</span><span className="num text-red">{b.points}</span></li>)}
+            {!(p.scoreBreakdown ?? []).length && <li className="py-1.5 text-muted">{t("No deductions.")}</li>}
           </ul>
         </div>
         <div>
-          <h2 className="label">Where backers came from</h2>
+          <h2 className="label">{t("Where backers came from")}</h2>
           <ul className="mt-2 divide-y divide-line border-y border-line">
-            {Object.entries(p.sources).map(([k, v]) => <li key={k} className="flex justify-between py-1.5"><span>{k}</span><span className="num">{v}</span></li>)}
-            {!Object.keys(p.sources).length && <li className="py-1.5 text-muted">None yet</li>}
+            {Object.entries(p.sources).map(([k, v]) => <li key={k} className="flex justify-between py-1.5"><span>{t(k)}</span><span className="num">{v}</span></li>)}
+            {!Object.keys(p.sources).length && <li className="py-1.5 text-muted">{t("None yet")}</li>}
           </ul>
         </div>
       </div>
 
-      <p className="text-sm"><span className="label mr-2">Method</span>{p.method} Visit-to-backer conversion: {p.visitToBackerConversion}%. <Link href="/how" className="underline">How we count</Link></p>
+      <p className="text-sm"><span className="label mr-2">{t("Method")}</span>{t(p.method)}{t(" Visit-to-backer conversion: ")}{t.percent(p.visitToBackerConversion)}. <Link href="/how" className="underline">{t("How we count")}</Link></p>
 
       <div className="flex flex-wrap gap-2">
-        <CopyButton text={`${baseUrl()}/verify/${s.id}`} label="Copy certificate link" />
-        {p.campaign.slug && <Link href={`/c/${p.campaign.slug}`} className="btn-ghost !min-h-9 !px-3 !py-1 text-xs">Open live page</Link>}
+        <CopyButton text={`${baseUrl()}/verify/${s.id}`} label={t("Copy certificate link")} />
+        {p.campaign.slug && <Link href={`/c/${p.campaign.slug}`} className="btn-ghost !min-h-9 !px-3 !py-1 text-xs">{t("Open live page")}</Link>}
       </div>
 
       <details className="border-t border-line pt-4 text-sm">
-        <summary className="cursor-pointer font-medium">Check it yourself</summary>
-        <p className="mt-2 text-muted">This is the exact data that was signed. Change any character, then check: the Ed25519 signature will fail.</p>
+        <summary className="cursor-pointer font-medium">{t("Check it yourself")}</summary>
+        <p className="mt-2 text-muted">{t("This is the exact data that was signed. Change any character, then check: the Ed25519 signature will fail.")}</p>
         <TamperCheck payload={s.payload} signature={s.signature} publicKeyPem={pem} />
-        <p className="label mt-4">Public key</p>
+        <p className="label mt-4">{t("Public key")}</p>
         <pre className="num mt-1 overflow-x-auto bg-white p-2 text-xs">{pem}</pre>
       </details>
     </div>

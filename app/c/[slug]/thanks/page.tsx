@@ -1,8 +1,9 @@
+import { getTranslator } from "@/lib/language-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { syncBacker } from "@/lib/sync";
-import { baseUrl, eur } from "@/lib/mollie";
+import { baseUrl } from "@/lib/mollie";
 import RefundButton from "@/components/RefundButton";
 import ThanksLive, { ShareButton } from "@/components/ThanksLive";
 
@@ -19,10 +20,11 @@ const COPY: Record<string, { title: string; body: string }> = {
 };
 
 export default async function Thanks({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ b?: string; t?: string }> }) {
+  const t = await getTranslator();
   const { slug } = await params;
-  const { b, t } = await searchParams;
+  const { b, t: refundToken } = await searchParams;
   let backer = b ? await db.backer.findUnique({ where: { id: b }, include: { campaign: true } }) : null;
-  if (!backer || backer.campaign.slug !== slug || t !== backer.refundToken) notFound();
+  if (!backer || backer.campaign.slug !== slug || refundToken !== backer.refundToken) notFound();
   if (backer.molliePaymentId && backer.status === "open") {
     try { await syncBacker(backer.id); } catch (e) { console.error(e); }
     backer = await db.backer.findUnique({ where: { id: backer.id }, include: { campaign: true } });
@@ -34,24 +36,24 @@ export default async function Thanks({ params, searchParams }: { params: Promise
 
   return (
     <div className="max-w-lg pt-6">
-      <p className="label">{c.title} / by {c.sellerName}</p>
-      <h1 className="font-display mt-3 text-5xl leading-none">{copy.title}</h1>
-      <p className="mt-4 text-lg">{copy.body}</p>
+      <p className="label">{c.slug === "proof" ? t(c.title) : c.title}{t(" / by ")}{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</p>
+      <h1 className="font-display mt-3 text-5xl leading-none">{t(copy.title)}</h1>
+      <p className="mt-4 text-lg">{t(copy.body)}</p>
       <ThanksLive status={s} slug={slug} />
 
       {s === "paid" && (
         <div className="mt-8 space-y-3">
-          <ShareButton url={`${baseUrl()}/c/${slug}?src=friend`} title={c.title} />
-          <p className="hint">Every person who backs it makes the proof stronger.</p>
+          <ShareButton url={`${baseUrl()}/c/${slug}?src=friend`} title={c.slug === "proof" ? t(c.title) : c.title} />
+          <p className="hint">{t("Every person who backs it makes the proof stronger.")}</p>
           <div className="pt-6">
-            <p className="label mb-2">Changed your mind?</p>
-            <RefundButton id={backer!.id} token={backer!.refundToken} amount={eur(c.depositCents)} />
-            <p className="hint mt-2">Keep this page: its link is your refund link. This browser also remembers it.</p>
+            <p className="label mb-2">{t("Changed your mind?")}</p>
+            <RefundButton id={backer!.id} token={backer!.refundToken} amount={t.money(c.depositCents)} />
+            <p className="hint mt-2">{t("Keep this page: its link is your refund link. This browser also remembers it.")}</p>
           </div>
         </div>
       )}
-      {failed && <Link href={`/c/${slug}`} className="btn mt-8 w-full">Try again</Link>}
-      <Link href={`/c/${slug}`} className="mt-8 block text-sm underline">Back to the page</Link>
+      {failed && <Link href={`/c/${slug}`} className="btn mt-8 w-full">{t("Try again")}</Link>}
+      <Link href={`/c/${slug}`} className="mt-8 block text-sm underline">{t("Back to the page")}</Link>
     </div>
   );
 }

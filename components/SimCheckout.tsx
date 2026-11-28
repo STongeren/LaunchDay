@@ -1,8 +1,10 @@
 "use client";
+import { useTranslator } from "@/components/LanguageProvider";
 import { useState } from "react";
 
 // Stands in for Mollie's hosted checkout plus the bank. In live mode the bank supplies these details.
 export default function SimCheckout({ id }: { id: string }) {
+  const t = useTranslator();
   const [method, setMethod] = useState<"ideal" | "creditcard">("ideal");
   const [bank, setBank] = useState("ING");
   const [name, setName] = useState("");
@@ -19,7 +21,7 @@ export default function SimCheckout({ id }: { id: string }) {
     });
     const d = await r.json();
     if (d.redirect) location.href = d.redirect;
-    else { setErr(d.error ?? "Something went wrong"); setBusy(false); }
+    else { setErr(t(d.error ?? "Something went wrong")); setBusy(false); }
   }
 
   return (
@@ -28,36 +30,36 @@ export default function SimCheckout({ id }: { id: string }) {
         {(["ideal", "creditcard"] as const).map((m) => (
           <button key={m} type="button" onClick={() => setMethod(m)}
             className={`rounded border py-2 ${method === m ? "border-ink bg-ink text-paper" : "border-line"}`}>
-            {m === "ideal" ? "iDEAL" : "Card"}
+            {m === "ideal" ? "iDEAL" : t("Card")}
           </button>
         ))}
       </div>
 
       {method === "ideal" ? (
         <div className="space-y-2">
-          <div><label>Bank</label>
+          <div><label>{t("Bank")}</label>
             <select value={bank} onChange={(e) => setBank(e.target.value)}>
               <option value="ING">ING</option><option value="ABN">ABN AMRO</option><option value="RABO">Rabobank</option>
               <option value="BUNQ">bunq</option><option value="REVO">Revolut</option><option value="ASN">ASN Bank</option>
             </select>
           </div>
-          <div><label>Account holder (sent by the bank)</label><input value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div><label>IBAN (sent by the bank)</label><input value={iban} onChange={(e) => setIban(e.target.value)} placeholder="NL91ABNA0417164300" /></div>
+          <div><label>{t("Account holder (sent by the bank)")}</label><input value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div><label>{t("IBAN (sent by the bank)")}</label><input value={iban} onChange={(e) => setIban(e.target.value)} placeholder="NL91ABNA0417164300" /></div>
         </div>
       ) : (
         <div className="space-y-2">
-          <div><label>Card holder</label><input value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div><label>Card number (any, simulated)</label><input inputMode="numeric" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} placeholder="4111 1111 1111 1111" /></div>
+          <div><label>{t("Card holder")}</label><input value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div><label>{t("Card number (any, simulated)")}</label><input inputMode="numeric" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} placeholder="4111 1111 1111 1111" /></div>
         </div>
       )}
 
       {err && <p className="text-sm text-red">{err}</p>}
-      <p className="text-xs text-muted">Pick the outcome, like Mollie&apos;s test checkout:</p>
+      <p className="text-xs text-muted">{t("Pick the outcome, like Mollie's test checkout:")}</p>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn col-span-2" disabled={busy} onClick={() => finish("paid")}>Paid</button>
-        <button className="rounded border border-line py-2 text-sm" disabled={busy} onClick={() => finish("failed")}>Failed</button>
-        <button className="rounded border border-line py-2 text-sm" disabled={busy} onClick={() => finish("canceled")}>Canceled</button>
-        <button className="col-span-2 rounded border border-line py-2 text-sm" disabled={busy} onClick={() => finish("expired")}>Expired</button>
+        <button className="btn col-span-2" disabled={busy} onClick={() => finish("paid")}>{t("Paid")}</button>
+        <button className="rounded border border-line py-2 text-sm" disabled={busy} onClick={() => finish("failed")}>{t("Failed")}</button>
+        <button className="rounded border border-line py-2 text-sm" disabled={busy} onClick={() => finish("canceled")}>{t("Canceled")}</button>
+        <button className="col-span-2 rounded border border-line py-2 text-sm" disabled={busy} onClick={() => finish("expired")}>{t("Expired")}</button>
       </div>
     </div>
   );

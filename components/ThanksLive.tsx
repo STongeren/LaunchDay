@@ -1,10 +1,12 @@
 "use client";
+import { useTranslator } from "@/components/LanguageProvider";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { rememberBacking } from "./BackedBanner";
 
 /** Keeps the page fresh while the bank confirms, and remembers the refund link once paid. */
 export default function ThanksLive({ status, slug }: { status: string; slug: string }) {
+  const t = useTranslator();
   const router = useRouter();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -14,11 +16,12 @@ export default function ThanksLive({ status, slug }: { status: string; slug: str
     const s = setTimeout(() => setSlow(true), 30_000);
     return () => { clearInterval(t); clearTimeout(s); };
   }, [status, slug, router]);
-  if (status === "open" && slow) return <p className="mt-4 text-sm text-muted">Still waiting on your bank. Nothing is lost: this page updates by itself.</p>;
+  if (status === "open" && slow) return <p className="mt-4 text-sm text-muted">{t("Still waiting on your bank. Nothing is lost: this page updates by itself.")}</p>;
   return null;
 }
 
 export function ShareButton({ url, title }: { url: string; title: string }) {
+  const t = useTranslator();
   const [copied, setCopied] = useState(false);
   async function share() {
     try {
@@ -27,5 +30,5 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
       setCopied(true); setTimeout(() => setCopied(false), 2000);
     } catch {}
   }
-  return <button onClick={share} className="btn w-full">{copied ? "Link copied" : "Share with a friend"}</button>;
+  return <button onClick={share} className="btn w-full">{copied ? t("Link copied") : t("Share with a friend")}</button>;
 }

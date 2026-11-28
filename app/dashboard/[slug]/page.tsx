@@ -1,8 +1,9 @@
+import { getTranslator } from "@/lib/language-server";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { campaignForAdmin } from "@/lib/admin";
 import { analyse, FLAG_TEXT, type Flag } from "@/lib/signals";
-import { baseUrl, eur } from "@/lib/mollie";
+import { baseUrl } from "@/lib/mollie";
 import CopyButton from "@/components/CopyButton";
 import SnapshotButton from "@/components/SnapshotButton";
 import ProofStrip from "@/components/ProofStrip";
@@ -26,15 +27,16 @@ function Stat({ value, label, help }: { value: string | number; label: string; h
 }
 
 export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getTranslator();
   const { slug } = await params;
   const owner = await campaignForAdmin(slug);
   if (!owner) {
     return (
       <div className="max-w-lg pt-10">
-        <p className="label">Founder dashboard</p>
-        <h1 className="font-display mt-3 text-5xl leading-none">Open your saved dashboard link.</h1>
-        <p className="mt-4">This dashboard opens with the private link you saved when you published your page. Open that link on this device and you&apos;ll land here.</p>
-        <Link href={`/c/${slug}`} className="mt-6 inline-block underline">See the public page instead</Link>
+        <p className="label">{t("Founder dashboard")}</p>
+        <h1 className="font-display mt-3 text-5xl leading-none">{t("Open your saved dashboard link.")}</h1>
+        <p className="mt-4">{t("This dashboard opens with the private link you saved when you published your page. Open that link on this device and you'll land here.")}</p>
+        <Link href={`/c/${slug}`} className="mt-6 inline-block underline">{t("See the public page instead")}</Link>
       </div>
     );
   }
@@ -50,12 +52,12 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
       <BoardRefresh every={4000} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label">Founder dashboard / private</p>
-          <h1 className="font-display mt-2 text-5xl leading-none">{c.title}</h1>
+          <p className="label">{t("Founder dashboard / private")}</p>
+          <h1 className="font-display mt-2 text-5xl leading-none">{slug === "proof" ? t(c.title) : c.title}</h1>
         </div>
         <div className="flex gap-2">
-          <Link href={`/c/${c.slug}`} className="btn-ghost">Public page</Link>
-          <Link href={`/board?focus=${c.slug}`} className="btn">Open Stage view</Link>
+          <Link href={`/c/${c.slug}`} className="btn-ghost">{t("Public page")}</Link>
+          <Link href={`/board?focus=${c.slug}`} className="btn">{t("Open Stage view")}</Link>
         </div>
       </div>
 
@@ -66,75 +68,75 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
       </Suspense>
 
       <section className="grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-        <Stat value={a.uniqueBackers} label="Unique backers" help="Different people who paid. Repeat payers count once." />
-        <Stat value={a.rawPayments} label="Payments" help="Every paid deposit, before merging duplicates." />
-        <Stat value={`${a.outsideShare}%`} label="Outside your network" help="Backers not linked to you by domain or connection." />
-        <Stat value={`${a.conversion}%`} label="Visitors who backed" help={`${a.visits} page visits. Above 3% is a strong signal.`} />
+        <Stat value={a.uniqueBackers} label={t("Unique backers")} help="Different people who paid. Repeat payers count once." />
+        <Stat value={a.rawPayments} label={t("Payments")} help="Every paid deposit, before merging duplicates." />
+        <Stat value={t.percent(a.outsideShare)} label={t("Outside your network")} help={t("Backers not linked to you by domain or connection.")} />
+        <Stat value={t.percent(a.conversion)} label={t("Visitors who backed")} help={t("{count} page visits. Above 3% is a strong signal.", { count: a.visits })} />
       </section>
 
       {a.uniqueBackers === 0 && (
         <section className="border border-ink bg-white p-5">
-          <p className="label">Next step</p>
-          <h2 className="font-display mt-2 text-3xl">Get your first backer.</h2>
-          <p className="mt-2 text-sm">Put the Stage view on a screen, or send one of the links below to five people who have the problem you solve.</p>
+          <p className="label">{t("Next step")}</p>
+          <h2 className="font-display mt-2 text-3xl">{t("Get your first backer.")}</h2>
+          <p className="mt-2 text-sm">{t("Put the Stage view on a screen, or send one of the links below to five people who have the problem you solve.")}</p>
         </section>
       )}
 
       <section className="grid gap-10 md:grid-cols-2">
         <div>
-          <h2 className="font-display text-3xl">Credibility <span className={`num ${scoreColor}`}>{a.score}</span><span className="text-muted">/100</span></h2>
-          <p className="hint">How much an investor can trust these numbers. It starts at 100 and drops for each kind of doubt.</p>
+          <h2 className="font-display text-3xl">{t("Credibility ")}<span className={`num ${scoreColor}`}>{a.score}</span><span className="text-muted">/100</span></h2>
+          <p className="hint">{t("How much an investor can trust these numbers. It starts at 100 and drops for each kind of doubt.")}</p>
           <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
-            {a.breakdown.map((b) => <li key={b.reason} className="flex justify-between gap-4 py-2"><span>{b.reason}</span><span className="num text-red">{b.points}</span></li>)}
-            {!a.breakdown.length && <li className="py-2 text-muted">Nothing lowers your score right now.</li>}
+            {a.breakdown.map((b) => <li key={b.reason} className="flex justify-between gap-4 py-2"><span>{t.reason(b.reason)}</span><span className="num text-red">{b.points}</span></li>)}
+            {!a.breakdown.length && <li className="py-2 text-muted">{t("Nothing lowers your score right now.")}</li>}
           </ul>
-          <p className="hint mt-3">Committed in counted deposits: {eur(a.committedCents)}. Refunds: {a.refunds}.</p>
+          <p className="hint mt-3">{t("Committed in counted deposits: ")}{t.money(a.committedCents)}{t(". Refunds: ")}{a.refunds}.</p>
 
-          <h3 className="label mt-8">Where backers came from</h3>
+          <h3 className="label mt-8">{t("Where backers came from")}</h3>
           <ul className="mt-2 space-y-2 text-sm">
             {Object.entries(a.sources).sort((x, y) => y[1] - x[1]).map(([s, n]) => (
               <li key={s}>
-                <div className="flex justify-between"><span>{s}</span><span className="num">{n}</span></div>
+                <div className="flex justify-between"><span>{t(s)}</span><span className="num">{n}</span></div>
                 <div className="mt-1 h-[3px] bg-line"><div className="h-full bg-ink" style={{ width: `${(n / maxSource) * 100}%` }} /></div>
               </li>
             ))}
-            {!Object.keys(a.sources).length && <li className="text-muted">No backers yet.</li>}
+            {!Object.keys(a.sources).length && <li className="text-muted">{t("No backers yet.")}</li>}
           </ul>
         </div>
 
         <div>
-          <h3 className="label">Share links (each one tracks where backers come from)</h3>
+          <h3 className="label">{t("Share links (each one tracks where backers come from)")}</h3>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {CHANNELS.map(([s, name]) => (
               <li key={s} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span>{name}</span><CopyButton text={link(s)} />
+                <span>{t(name)}</span><CopyButton text={link(s)} />
               </li>
             ))}
           </ul>
 
-          <h3 className="label mt-8">Flags ({flagged.length})</h3>
-          <p className="hint">Payments that look less than independent. Flagged payments still show here so you can see why.</p>
+          <h3 className="label mt-8">{t("Flags (")}{flagged.length})</h3>
+          <p className="hint">{t("Payments that look less than independent. Flagged payments still show here so you can see why.")}</p>
           <ul className="mt-2 space-y-2 text-sm">
             {flagged.map((g) => (
               <li key={g.ids[0]} className="border border-line bg-white p-3">
                 <div className="flex items-center justify-between">
-                  <span><span className="num">{g.payments}</span> payment{g.payments > 1 ? "s" : ""} via {g.source}</span>
-                  {g.counted ? <span className="label">counted once</span> : <span className="label !text-red">not counted</span>}
+                  <span><span className="num">{g.payments}</span>{t(" payment")}{g.payments > 1 ? "s" : ""}{t(" via ")}{t(g.source)}</span>
+                  {g.counted ? <span className="label">{t("counted once")}</span> : <span className="label !text-red">{t("not counted")}</span>}
                 </div>
-                <ul className="mt-1 text-xs text-red">{g.flags.map((f: Flag) => <li key={f}>{FLAG_TEXT[f]}</li>)}</ul>
+                <ul className="mt-1 text-xs text-red">{g.flags.map((f: Flag) => <li key={f}>{t(FLAG_TEXT[f])}</li>)}</ul>
               </li>
             ))}
-            {!flagged.length && <li className="text-muted">Nothing suspicious yet.</li>}
+            {!flagged.length && <li className="text-muted">{t("Nothing suspicious yet.")}</li>}
           </ul>
         </div>
       </section>
 
       <section className="border-t border-ink pt-6">
-        <h2 className="font-display text-3xl">Signed certificate</h2>
-        <p className="mt-1 max-w-xl text-sm">Freezes the numbers above and signs them. Send the link to an investor: they can check it wasn&apos;t edited.</p>
+        <h2 className="font-display text-3xl">{t("Signed certificate")}</h2>
+        <p className="mt-1 max-w-xl text-sm">{t("Freezes the numbers above and signs them. Send the link to an investor: they can check it wasn't edited.")}</p>
         <div className="mt-4"><SnapshotButton slug={c.slug} /></div>
         <ul className="mt-4 space-y-1 text-sm">
-          {c.snapshots.map((s) => <li key={s.id}><Link className="underline" href={`/verify/${s.id}`}>Certificate {s.id.slice(-8)}</Link> <span className="text-muted">{s.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC</span></li>)}
+          {c.snapshots.map((s) => <li key={s.id}><Link className="underline" href={`/verify/${s.id}`}>{t("Certificate ")}{s.id.slice(-8)}</Link> <span className="text-muted">{s.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC</span></li>)}
         </ul>
       </section>
     </div>
