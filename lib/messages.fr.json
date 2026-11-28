@@ -28,6 +28,8 @@
   "Enter an event date or delivery estimate.": "Saisissez une date d’événement ou une estimation de livraison.",
   "Simulation: payments run on a local Mollie simulator. No real money moves.": "Simulation : les paiements passent par un simulateur Mollie local. Aucun argent réel n’est transféré.",
   "Mollie test mode: real Mollie checkout, no real money moves.": "Mode test Mollie : véritable parcours de paiement Mollie, sans transfert d’argent réel.",
+  "Test mode today, no money moves.": "Mode test aujourd’hui : aucun transfert d’argent réel.",
+  "On Mollie's screen pick iDEAL and any bank, then choose Paid and press Continue.": "Sur la page Mollie, sélectionnez iDEAL et la banque de votre choix, puis choisissez « Paid » et cliquez sur « Continue ».",
   "Demand Board": "Tableau de la demande",
   "How we count": "Comment nous comptons",
   "Create a page": "Créer une page",

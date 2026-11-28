@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { analyse } from "@/lib/signals";
-import { baseUrl } from "@/lib/mollie";
+import { baseUrl, mollieMode } from "@/lib/mollie";
 import LiveCounter from "@/components/LiveCounter";
 import PledgeForm from "@/components/PledgeForm";
 import BackedBanner from "@/components/BackedBanner";
@@ -73,7 +73,9 @@ export default async function CampaignPage({ params, searchParams }: { params: P
               <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Full refund any time before shipping")}</dd></div>
               <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
             </dl>
-            <div className="mt-5"><PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} /></div>
+            <div className="mt-5">
+              <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} testMode={mollieMode() === "mollie-test"} />
+            </div>
           </div>
           <p className="hint mt-3">{t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How we count")}</Link></p>
         </section>
