@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/prisma.mjs generate && next dev",
+    "demo": "node scripts/demo.mjs",
     "build": "node scripts/prisma.mjs generate && next build",
     "db:push": "node scripts/prisma.mjs db push",
     "start": "next start",

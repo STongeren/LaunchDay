@@ -2,11 +2,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Local feedback demo
+
+With Node.js 22 or newer, run `npm ci` once, then `npm run demo`. Open [Proof on localhost](http://127.0.0.1:3198/). The command creates or updates the local SQLite database, adds the sample pre-order page, and starts a local build with the Mollie simulator. Creating an event, reserving, check-in, and the simulated refund all use this database.
+
+Keep the server running while showing the demo on this computer or sharing your screen. The server listens on loopback. SQLite data stays in `prisma/dev.db-feedback` between runs. The generated local secrets stay in the ignored `.env.feedback.local`. To use another local port, set `PROOF_DEMO_PORT` before running the command.
+
 ### Database
 
-For local SQLite, set `DATABASE_URL="file:./dev.db"` in the ignored `.env` file. To use Supabase instead, open **Connect** in the Proof project dashboard and put the **Session pooler** PostgreSQL URL in that same variable. Substitute the database password, URL-encode any reserved characters in it, and add `schema=proof&sslmode=require` to the query string. Keep the connection string server-side.
+To run locally against Supabase when it is ready, stop the demo. Open **Connect** in the Proof project dashboard and set `DATABASE_URL` to the **Session pooler** PostgreSQL URL in the ignored `.env` file. Substitute the database password, URL-encode any reserved characters in it, and add `schema=proof&sslmode=require` to the query string. Set the server-side `HMAC_SECRET` and the local `PUBLIC_URL` to match the app's port. For the event refund simulator, set `MOLLIE_SIMULATOR=1` and leave `MOLLIE_API_KEY` empty.
 
-Run `npm run db:push` to initialize an empty Proof database, then `npm run dev`. Use the same database provider when building and running a production build. For a serverless deployment, use the transaction pooler with `pgbouncer=true` for `DATABASE_URL` and the session pooler for `DIRECT_URL`. Use the same schema in both URLs. [Supabase Prisma setup](https://supabase.com/docs/guides/database/prisma)
+Check the connection with `node scripts/prisma.mjs db pull --print`. This reads the schema without changing it. Once the connection and tables are confirmed, start with `npm run dev`, which regenerates Prisma for PostgreSQL. Use the same database provider when building and running a production build. For a serverless deployment, use the transaction pooler with `pgbouncer=true` for `DATABASE_URL` and the session pooler for `DIRECT_URL`. Use the same schema in both URLs. [Supabase Prisma setup](https://supabase.com/docs/guides/database/prisma)
 
 Setting a new connection URL switches databases. Existing SQLite rows stay in the SQLite file and need a separate import if they should appear in Supabase.
 
