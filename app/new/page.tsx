@@ -1,11 +1,17 @@
 "use client";
-import { useTranslator } from "@/components/LanguageProvider";
+import { useLanguage, useTranslator } from "@/components/LanguageProvider";
 import CampaignBrandingImage from "@/components/CampaignBrandingImage";
 import { BRANDING_TYPES, MAX_BRANDING_BYTES, type BrandingStyle } from "@/lib/campaign-branding";
+import { DEFAULT_EVENT_TIME_ZONE, EVENT_TIME_ZONES, eventStart, formatEventStart, todayIn } from "@/lib/campaign-schedule";
 import Link from "next/link";
 import { useState } from "react";
 
-type F = { title: string; blurb: string; price: string; deposit: string; deliveryEstimate: string; sellerName: string; founderEmail: string; founderIban: string; onBoard: boolean };
+type F = {
+  kind: "startup" | "event";
+  title: string; blurb: string; price: string; deposit: string;
+  deliveryDate: string; eventDate: string; eventTime: string; timeZone: string;
+  sellerName: string; founderEmail: string; founderIban: string; onBoard: boolean;
+};
 
 function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
@@ -19,7 +25,12 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 
 export default function NewCampaign() {
   const t = useTranslator();
-  const [f, setF] = useState<F>({ title: "", blurb: "", price: "", deposit: "5", deliveryEstimate: "", sellerName: "", founderEmail: "", founderIban: "", onBoard: true });
+  const language = useLanguage();
+  const [f, setF] = useState<F>({
+    kind: "startup", title: "", blurb: "", price: "", deposit: "5",
+    deliveryDate: "", eventDate: "", eventTime: "", timeZone: DEFAULT_EVENT_TIME_ZONE,
+    sellerName: "", founderEmail: "", founderIban: "", onBoard: true,
+  });
   const [brandingStyle, setBrandingStyle] = useState<BrandingStyle>("logo");
   const [branding, setBranding] = useState<{ name: string; src: string } | null>(null);
   const [readingImage, setReadingImage] = useState(false);
@@ -30,16 +41,23 @@ export default function NewCampaign() {
   const [copied, setCopied] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState("");
+  const event = f.kind === "event";
+  const startsAt = event ? eventStart(f.eventDate, f.eventTime, f.timeZone) : null;
+  const invalidStart = event && f.eventDate && f.eventTime && (!startsAt || startsAt.getTime() <= Date.now());
 
   async function writeWithGpt() {
     setAiBusy(true); setAiNote("");
     const r = await fetch("/api/ai/blurb", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: f.title, blurb: f.blurb }) }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setAiBusy(false);
-    if (d.blurb) { setF((x) => ({ ...x, blurb: d.blurb, deliveryEstimate: x.deliveryEstimate || d.delivery || "" })); setAiNote(t("GPT tightened it. Edit anything you like.")); }
+    if (d.blurb) { setF((x) => ({ ...x, blurb: d.blurb })); setAiNote(t("GPT tightened it. Edit anything you like.")); }
     else setAiNote(t(d.error ?? "GPT is not reachable right now."));
   }
-  const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setErrors({ ...errors, [k]: "" }); };
+  const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { value } = e.target;
+    setF((current) => ({ ...current, [k]: value }));
+    setErrors((current) => ({ ...current, [k]: "", ...(k === "eventTime" || k === "timeZone" ? { eventDate: "" } : {}) }));
+  };
 
   async function chooseBranding(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.currentTarget.files?.[0];
@@ -69,7 +87,7 @@ export default function NewCampaign() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || readingImage || errors.branding) return;
+    if (busy || readingImage || errors.branding || invalidStart) return;
     setBusy(true); setErr("");
     const r = await fetch("/api/campaigns", {
       method: "POST",
@@ -117,18 +135,54 @@ export default function NewCampaign() {
         </dl>
       </section>
 
-      <form onSubmit={submit} noValidate className="panel">
+      <form onSubmit={submit} className="panel">
         <div className="panel-head">
           <h2 className="font-display text-lg font-semibold">{t("Page details")}</h2>
           <p className="label">{t("Mollie checkout included")}</p>
         </div>
         <div className="panel-body space-y-5">
-          <Field id="title" label={t("Product or event name")} error={errors.title && t(errors.title)}><input id="title" value={f.title} onChange={set("title")} placeholder={t("Paris Design Night")} maxLength={80} required /></Field>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">{t("What are you taking reservations for?")}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(["startup", "event"] as const).map((kind) => (
+                <label key={kind} className={`mb-0! flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${f.kind === kind ? "border-ink bg-paper" : "border-line"}`}>
+                  <input type="radio" name="kind" value={kind} checked={f.kind === kind} onChange={() => setF((current) => ({ ...current, kind }))} className="!min-h-0 !w-4 !shadow-none" />
+                  {t(kind === "startup" ? "Startup pre-order" : "Event")}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <Field id="title" label={t(event ? "Event name" : "Product name")} error={errors.title && t(errors.title)}>
+            <input id="title" value={f.title} onChange={set("title")} placeholder={t(event ? "Paris Design Night" : "Smart bike bell")} maxLength={80} required />
+          </Field>
           <Field id="blurb" label={t("Short description (optional)")} hint={aiNote || t("Tell people what they’re reserving and who it’s for.")}>
             <textarea id="blurb" rows={2} value={f.blurb} onChange={set("blurb")} maxLength={400} />
-            <button type="button" onClick={writeWithGpt} disabled={aiBusy} className="btn-ghost mt-2 !min-h-0 !py-1.5 text-xs">{aiBusy ? t("GPT is writing...") : t("Tighten it with GPT")}</button>
+            {!event && <button type="button" onClick={writeWithGpt} disabled={aiBusy} className="btn-ghost mt-2 !min-h-0 !py-1.5 text-xs">{aiBusy ? t("GPT is writing...") : t("Tighten it with GPT")}</button>}
           </Field>
-          <Field id="delivery" label={t("Event date or delivery estimate")} error={errors.deliveryEstimate && t(errors.deliveryEstimate)}><input id="delivery" value={f.deliveryEstimate} onChange={set("deliveryEstimate")} placeholder={t("March 2027")} maxLength={40} required /></Field>
+          {event ? (
+            <fieldset className="space-y-3 rounded-lg border border-line px-4 pb-4">
+              <legend className="px-1 text-sm font-medium">{t("When does the event start?")}</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id="eventDate" label={t("Event date")}>
+                  <input id="eventDate" type="date" min={todayIn(f.timeZone)} value={f.eventDate} onChange={set("eventDate")} required />
+                </Field>
+                <Field id="eventTime" label={t("Start time")}>
+                  <input id="eventTime" type="time" value={f.eventTime} onChange={set("eventTime")} required />
+                </Field>
+              </div>
+              <Field id="timeZone" label={t("Event time zone")} hint={t("Choose the time zone at the venue.")}>
+                <select id="timeZone" value={f.timeZone} onChange={set("timeZone")}>
+                  {EVENT_TIME_ZONES.map((zone) => <option key={zone} value={zone}>{zone.replaceAll("_", " ").replace("/", " / ")}</option>)}
+                </select>
+              </Field>
+              {invalidStart || errors.eventDate ? <p role="alert" className="text-sm text-red">{t(errors.eventDate || "Choose a future date and a valid local time for your event.")}</p>
+                : startsAt && <p aria-live="polite" className="hint">{formatEventStart(startsAt, f.timeZone, language)} · {f.timeZone}</p>}
+            </fieldset>
+          ) : (
+            <Field id="deliveryDate" label={t("Expected delivery date")} error={errors.deliveryDate && t(errors.deliveryDate)}>
+              <input id="deliveryDate" type="date" min={todayIn()} value={f.deliveryDate} onChange={set("deliveryDate")} required />
+            </Field>
+          )}
           <fieldset className="space-y-3 rounded-lg border border-line px-4 pb-4">
             <legend className="px-1 text-sm font-medium">{t("Company branding (optional)")}</legend>
             <p className="hint" id="branding-hint">{t("Upload a PNG, JPG, or WebP up to 1 MB. Logos sit above the title. Banners are cropped to a wide header.")}</p>
@@ -182,15 +236,15 @@ export default function NewCampaign() {
             <Field id="femail" label={t("Your email (optional)")}><input id="femail" type="email" value={f.founderEmail} onChange={set("founderEmail")} autoComplete="email" /></Field>
             <Field id="fiban" label={t("Your IBAN (optional)")}><input id="fiban" value={f.founderIban} onChange={set("founderIban")} /></Field>
           </div>
-          <label className="flex cursor-pointer items-start gap-3 text-sm !font-normal text-ink">
+          {!event && <label className="flex cursor-pointer items-start gap-3 text-sm !font-normal text-ink">
             <input type="checkbox" className="!min-h-0 !w-5 mt-0.5 !shadow-none" checked={f.onBoard} onChange={(e) => setF({ ...f, onBoard: e.target.checked })} />
             <span>{t("Show my page on the Launch Day Demand Board")}</span>
-          </label>
+          </label>}
         </div>
 
         <div className="panel-foot">
           {err && <p role="alert" className="mb-3 text-sm text-red">{err}</p>}
-          <button className="btn w-full" disabled={busy || readingImage || Boolean(errors.branding)}>{busy ? t("Publishing...") : t("Publish page")}</button>
+          <button className="btn w-full" disabled={busy || readingImage || Boolean(errors.branding || invalidStart)}>{busy ? t("Publishing...") : t("Publish page")}</button>
           <p className="hint mt-3 text-center">{t("Review your details before publishing. Published pages can’t be edited.")}</p>
         </div>
       </form>

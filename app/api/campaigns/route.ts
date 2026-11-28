@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { MAX_BRANDING_BYTES } from "@/lib/campaign-branding";
+import { calendarDate, eventStart, todayIn } from "@/lib/campaign-schedule";
 import { hmac, normIban, normName } from "@/lib/crypto";
 import { adminCookie, cookieOptions } from "@/lib/admin";
 import { baseUrl } from "@/lib/mollie";
@@ -11,6 +12,11 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-
 const RESERVED = new Set(["proof", "new", "board", "how", "admin", "api"]);
 const MAX_BODY_BYTES = Math.ceil(MAX_BRANDING_BYTES / 3) * 4 + 16 * 1024;
 const BRANDING_ERROR = "Choose a valid PNG, JPG, or WebP image up to 1 MB.";
+
+function cents(value: unknown) {
+  const amount = String(value ?? "").trim();
+  return /^\d+(?:[.,]\d{1,2})?$/.test(amount) ? Math.round(Number(amount.replace(",", ".")) * 100) : NaN;
+}
 
 async function readBody(req: Request) {
   const reader = req.body?.getReader();
@@ -64,16 +70,29 @@ export async function POST(req: Request) {
   const title = String(b.title ?? "").trim().slice(0, 80);
   const blurb = String(b.blurb ?? "").trim().slice(0, 400);
   const sellerName = String(b.sellerName ?? "").trim().slice(0, 80);
-  const price = Math.round(Number(String(b.price).replace(",", ".")) * 100);
-  const deposit = Math.round(Number(String(b.deposit).replace(",", ".")) * 100);
-  const deliveryEstimate = String(b.deliveryEstimate ?? "").trim().slice(0, 40);
+  const price = cents(b.price);
+  const deposit = cents(b.deposit);
+  const startAt = b.kind === "event" ? eventStart(b.eventDate, b.eventTime, b.timeZone) : null;
+  const deliveryDay = b.kind === "startup" ? calendarDate(b.deliveryDate) : null;
   const founderEmail = String(b.founderEmail ?? "").trim().toLowerCase();
   const founderIban = String(b.founderIban ?? "").trim();
 
   const errors: Record<string, string> = {};
+  let deliveryEstimate = String(b.deliveryEstimate ?? "").trim().slice(0, 40);
   if (!title) errors.title = "Enter a product or event name.";
   if (!sellerName) errors.sellerName = "Enter the public name of the host or seller.";
-  if (!deliveryEstimate) errors.deliveryEstimate = "Enter an event date or delivery estimate.";
+  if (b.kind === "event") {
+    if (!startAt || startAt.getTime() <= Date.now()) {
+      errors.eventDate = "Choose a future date and a valid local time for your event.";
+    } else deliveryEstimate = b.eventDate;
+  } else if (b.kind === "startup") {
+    if (!deliveryDay || deliveryDay.toString() < todayIn()) errors.deliveryDate = "Choose a delivery date that is today or later.";
+    else deliveryEstimate = deliveryDay.toString();
+  } else if (b.kind !== undefined) {
+    errors.kind = "Choose a startup pre-order or an event.";
+  } else if (!deliveryEstimate) {
+    errors.deliveryEstimate = "Enter an event date or delivery estimate.";
+  }
   if (!Number.isInteger(price) || price < 100 || price > 1_000_000) errors.price = "Price between €1 and €10,000";
   if (!Number.isInteger(deposit) || deposit < 100) errors.deposit = "Deposit of at least €1";
   else if (Number.isInteger(price) && deposit > price) errors.deposit = "Deposit can't be more than the price";
@@ -95,7 +114,8 @@ export async function POST(req: Request) {
       founderAccountKey: founderIban ? hmac(normIban(founderIban)) : null,
       founderEmailDomain: founderEmail.includes("@") ? founderEmail.split("@")[1] : null,
       adminToken: randomBytes(18).toString("base64url"),
-      onBoard: b.onBoard !== false,
+      onBoard: b.kind !== "event" && b.onBoard !== false,
+      ...(startAt && { event: { create: { startAt, timeZone: b.timeZone } } }),
       ...(branding && { branding: { create: branding } }),
     },
   });

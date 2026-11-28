@@ -9,8 +9,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const owner = await campaignForAdmin(slug);
   if (!owner) return NextResponse.json({ error: "Open your dashboard link first" }, { status: 404 });
-  const c = await db.campaign.findUnique({ where: { slug }, include: { backers: true } });
+  const c = await db.campaign.findUnique({ where: { slug }, include: { backers: true, event: true } });
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (c.event) return NextResponse.json({ error: "Investor certificates are for startup pre-orders." }, { status: 409 });
 
   const a = analyse(c, c.backers);
   const modes = [...new Set(c.backers.filter((b) => b.status === "paid").map((b) => b.mode))];

@@ -1,4 +1,6 @@
-import { getTranslator } from "@/lib/language-server";
+import { getLanguage } from "@/lib/language-server";
+import { translator } from "@/lib/language";
+import { formatEventStart } from "@/lib/campaign-schedule";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { campaignForAdmin } from "@/lib/admin";
@@ -27,7 +29,8 @@ function Stat({ value, label, help }: { value: string | number; label: string; h
 }
 
 export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
-  const t = await getTranslator();
+  const language = await getLanguage();
+  const t = translator(language);
   const { slug } = await params;
   const owner = await campaignForAdmin(slug);
   if (!owner) {
@@ -40,7 +43,30 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
       </div>
     );
   }
-  const c = (await db.campaign.findUnique({ where: { slug }, include: { backers: true, snapshots: { orderBy: { createdAt: "desc" }, take: 5 } } }))!;
+  const c = (await db.campaign.findUnique({ where: { slug }, include: { event: true, backers: true, snapshots: { orderBy: { createdAt: "desc" }, take: 5 } } }))!;
+  if (c.event) {
+    return (
+      <div className="space-y-6 pt-2">
+        <p className="label">{t("Event dashboard / private")}</p>
+        <h1 className="font-display text-4xl leading-tight">{c.title}</h1>
+        <dl className="panel grid gap-5 p-5 sm:grid-cols-2">
+          <div>
+            <dt className="label">{t("Event starts")}</dt>
+            <dd className="mt-2"><time dateTime={c.event.startAt.toISOString()}>{formatEventStart(c.event.startAt, c.event.timeZone, language)}</time></dd>
+            <dd className="hint">{c.event.timeZone}</dd>
+          </div>
+          <div>
+            <dt className="label">{t("Paid reservations")}</dt>
+            <dd className="num mt-2 text-2xl">{c.backers.filter((backer) => backer.status === "paid").length}</dd>
+          </div>
+        </dl>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/c/${c.slug}`} className="btn-ghost">{t("Public page")}</Link>
+          <CopyButton text={`${baseUrl()}/c/${c.slug}`} />
+        </div>
+      </div>
+    );
+  }
   const a = analyse(c, c.backers);
   const flagged = a.groups.filter((g) => g.flags.length);
   const scoreColor = a.score >= 80 ? "text-green" : a.score >= 50 ? "text-amber" : "text-red";

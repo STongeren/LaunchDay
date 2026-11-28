@@ -1,4 +1,6 @@
-import { getTranslator } from "@/lib/language-server";
+import { getLanguage } from "@/lib/language-server";
+import { translator } from "@/lib/language";
+import { formatDeliveryDate, formatEventStart } from "@/lib/campaign-schedule";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
@@ -13,7 +15,8 @@ import CampaignBrandingImage from "@/components/CampaignBrandingImage";
 export const dynamic = "force-dynamic";
 
 export default async function CampaignPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ src?: string }> }) {
-  const t = await getTranslator();
+  const language = await getLanguage();
+  const t = translator(language);
   const { slug } = await params;
   const { src } = await searchParams;
   const c = await db.campaign.update({
@@ -23,9 +26,11 @@ export default async function CampaignPage({ params, searchParams }: { params: P
       backers: true,
       snapshots: { orderBy: { createdAt: "desc" }, take: 1 },
       branding: { select: { style: true } },
+      event: true,
     },
   }).catch(() => null);
   if (!c) notFound();
+  const closed = c.event && c.event.startAt.getTime() <= Date.now();
   const a = analyse(c, c.backers);
   const qr = await QRCode.toDataURL(`${baseUrl()}/c/${c.slug}?src=room`, { margin: 1, width: 240 });
   const cert = c.snapshots[0];
@@ -40,18 +45,18 @@ export default async function CampaignPage({ params, searchParams }: { params: P
               <CampaignBrandingImage src={`/c/${c.slug}/branding`} style={c.branding.style} />
             </div>
           )}
-          <p className="label">{t("Pre-order / ")}{a.uniqueBackers} {t(a.uniqueBackers === 1 ? "backer" : "backers")}{t(" / by ")}{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</p>
+          <p className="label">{c.event ? t("Event reservation") : <>{t("Pre-order / ")}{a.uniqueBackers} {t(a.uniqueBackers === 1 ? "backer" : "backers")}</>}{t(" / by ")}{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</p>
           <h1 className="font-display mt-3 text-5xl leading-[0.95] md:text-7xl">{c.slug === "proof" ? t(c.title) : c.title}</h1>
           {c.blurb && <p className="mt-4 max-w-lg text-lg">{c.slug === "proof" ? t(c.blurb) : c.blurb}</p>}
 
-          <div className="mt-8 border-t border-ink pt-5">
+          {!c.event && <div className="mt-8 border-t border-ink pt-5">
             {a.uniqueBackers === 0
               ? <p className="font-display text-3xl">{t("Be the first backer.")}</p>
               : null}
             <div className={a.uniqueBackers === 0 ? "mt-4" : ""}>
               <LiveCounter slug={c.slug} initial={{ raw: a.rawPayments, unique: a.uniqueBackers, score: a.score, outsideShare: a.outsideShare }} />
             </div>
-          </div>
+          </div>}
 
           <div className="mt-8 hidden items-center gap-5 md:flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -69,12 +74,22 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             </div>
             <p className="mt-3 text-sm">{t("Paid to ")}<b className="font-medium">{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</b>{t(" through Mollie.")}</p>
             <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
-              <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Delivery or event date")}</dt><dd className="text-right">{c.slug === "proof" ? t(c.deliveryEstimate) : c.deliveryEstimate}</dd></div>
-              <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Full refund any time before shipping")}</dd></div>
-              <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
+              <div className="flex justify-between gap-4 py-2">
+                <dt className="text-muted">{t(c.event ? "Event starts" : "Expected delivery")}</dt>
+                <dd className="text-right">{c.event
+                  ? <><time dateTime={c.event.startAt.toISOString()}>{formatEventStart(c.event.startAt, c.event.timeZone, language)}</time><span className="block text-muted">{c.event.timeZone}</span></>
+                  : formatDeliveryDate(c.slug === "proof" ? t(c.deliveryEstimate) : c.deliveryEstimate, language)}</dd>
+              </div>
+              {c.event ? (
+                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Manage your deposit from the confirmation page.")}</dd></div>
+              ) : <>
+                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Full refund any time before shipping")}</dd></div>
+                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
+              </>}
             </dl>
             <div className="mt-5">
-              <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} testMode={mollieMode() === "mollie-test"} />
+              {closed ? <p className="text-sm">{t("Reservations are closed for this event.")}</p>
+                : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} testMode={mollieMode() === "mollie-test"} />}
             </div>
           </div>
           <p className="hint mt-3">{t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How we count")}</Link></p>

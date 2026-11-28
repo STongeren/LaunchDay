@@ -9,8 +9,9 @@ import { baseUrl, hasMollie, mollie, mollieAmount, mollieMode, sendWebhook } fro
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = await db.campaign.findUnique({ where: { slug } });
+  const c = await db.campaign.findUnique({ where: { slug }, include: { event: true } });
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (c.event && c.event.startAt.getTime() <= Date.now()) return NextResponse.json({ error: "Reservations are closed for this event." }, { status: 409 });
   if (!hasMollie()) return NextResponse.json({ error: "Payments are not configured (no Mollie key and simulator off)" }, { status: 503 });
 
   const b = await req.json().catch(() => ({}));

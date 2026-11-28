@@ -27,6 +27,14 @@ model Campaign {
   backers            Backer[]
   snapshots          Snapshot[]
   branding           CampaignBranding?
+  event              EventSettings?
+}
+
+model EventSettings {
+  campaignId String   @id
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  startAt    DateTime
+  timeZone   String
 }
 
 model CampaignBranding {
