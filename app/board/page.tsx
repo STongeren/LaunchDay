@@ -68,7 +68,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
           <p className="label !text-white/50">{t("Launch Day / live")}</p>
           <h1 className="font-display text-[8vh] leading-none">{t("Demand Board")}</h1>
           <p className="mt-[1vh] text-[2.4vh] text-white/70">
-            {t("{teams} teams, {backers} unique backers. Ranked by verified people, not signups.", { teams: rows.length, backers: total })}
+            {t("Teams: {teams}. Unique backers: {backers}. Ranked by deposits, not signups.", { teams: rows.length, backers: total })}
           </p>
           <div className="mt-[3vh]"><BoardRows rows={rows} /></div>
         </div>
