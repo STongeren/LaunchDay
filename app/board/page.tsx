@@ -1,7 +1,9 @@
+import { getTranslator } from "@/lib/language-server";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { analyse, FLAG_TEXT } from "@/lib/signals";
 import { baseUrl } from "@/lib/mollie";
+import { LanguageSwitch } from "@/components/LanguageProvider";
 import BoardRefresh from "@/components/BoardRefresh";
 import BoardRows, { type Row } from "@/components/BoardRows";
 import StageView, { type FeedItem } from "@/components/StageView";
@@ -20,6 +22,7 @@ const SHORT: Record<string, string> = {
 };
 
 export default async function Board({ searchParams }: { searchParams: Promise<{ focus?: string }> }) {
+  const t = await getTranslator();
   const { focus } = await searchParams;
 
   // Stage view for one campaign
@@ -36,13 +39,14 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
           at: hhmm(g.firstAt),
           bad: g.flags.length > 0,
           text: g.flags.length
-            ? `${g.payments > 1 ? `${g.payments} payments` : "1 payment"}: ${SHORT[g.flags.includes("self_pay") ? "self_pay" : g.flags.includes("disposable_email") ? "disposable_email" : g.flags[0]] ?? FLAG_TEXT[g.flags[0]]}`
-            : `New backer via ${g.source}`,
+            ? `${g.payments} ${t(g.payments === 1 ? "payment" : "payments")}: ${t(SHORT[g.flags.includes("self_pay") ? "self_pay" : g.flags.includes("disposable_email") ? "disposable_email" : g.flags[0]] ?? FLAG_TEXT[g.flags[0]])}`
+            : t("New backer via {source}", { source: t(g.source) }),
         }));
       return (
         <div className="fixed inset-0 z-50 overflow-hidden bg-stage px-[5vw] py-[5vh] text-white">
+          <div className="absolute right-[5vw] top-[2vh] z-10 rounded bg-paper p-1"><LanguageSwitch /></div>
           <BoardRefresh every={1500} />
-          <StageView title={c.title} qr={qr} url={url} unique={a.uniqueBackers} raw={a.rawPayments} feed={feed} />
+          <StageView title={c.slug === "proof" ? t(c.title) : c.title} qr={qr} url={url} unique={a.uniqueBackers} raw={a.rawPayments} feed={feed} />
         </div>
       );
     }
@@ -57,20 +61,21 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-stage px-[4vw] py-[4vh] text-white">
+      <div className="mb-3 flex justify-end"><div className="rounded bg-paper p-1"><LanguageSwitch /></div></div>
       <BoardRefresh every={3000} />
       <div className="grid gap-[4vw] lg:grid-cols-[1fr_auto]">
         <div>
-          <p className="label !text-white/50">Launch Day / live</p>
-          <h1 className="font-display text-[8vh] leading-none">Demand Board</h1>
+          <p className="label !text-white/50">{t("Launch Day / live")}</p>
+          <h1 className="font-display text-[8vh] leading-none">{t("Demand Board")}</h1>
           <p className="mt-[1vh] text-[2.4vh] text-white/70">
-            <span className="num text-white">{rows.length}</span> teams, <span className="num text-white">{total}</span> unique backers. Ranked by verified people, not signups.
+            {t("{teams} teams, {backers} unique backers. Ranked by verified people, not signups.", { teams: rows.length, backers: total })}
           </p>
           <div className="mt-[3vh]"><BoardRows rows={rows} /></div>
         </div>
         <aside className="flex flex-col items-start lg:items-end">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt="QR code to create a page" className="aspect-square h-[26vh] bg-white p-[1vh]" />
-          <p className="mt-[1.5vh] max-w-[26vh] text-[2.2vh] leading-snug lg:text-right">Get your team on the board</p>
+          <img src={qr} alt={t("QR code to create a page")} className="aspect-square h-[26vh] bg-white p-[1vh]" />
+          <p className="mt-[1.5vh] max-w-[26vh] text-[2.2vh] leading-snug lg:text-right">{t("Get your team on the board")}</p>
           <p className="num mt-[0.5vh] text-[1.6vh] text-white/50">{baseUrl().replace(/^https?:\/\//, "")}/new</p>
         </aside>
       </div>

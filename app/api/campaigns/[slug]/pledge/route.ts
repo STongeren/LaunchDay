@@ -3,6 +3,8 @@ import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { hmac, normEmail, normIban, normName } from "@/lib/crypto";
 import { ipPrefix } from "@/lib/signals";
+import { getLanguage } from "@/lib/language-server";
+import { translator } from "@/lib/language";
 import { baseUrl, hasMollie, mollie, mollieAmount, mollieMode, sendWebhook } from "@/lib/mollie";
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -41,9 +43,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   });
 
   try {
+    const language = await getLanguage();
+    const t = translator(language);
     const payment = await mollie().payments.create({
       amount: mollieAmount(c.depositCents),
-      description: `Deposit: ${c.title}`,
+      description: t("Deposit: {title}", { title: c.slug === "proof" ? t(c.title) : c.title }),
+      ...(language === "fr" ? { locale: "fr_FR" as const } : {}),
       redirectUrl: `${baseUrl()}/c/${c.slug}/thanks?b=${backer.id}&t=${backer.refundToken}`,
       ...(sendWebhook() ? { webhookUrl: `${baseUrl()}/api/webhook` } : {}),
       metadata: { backerId: backer.id, campaignId: c.id },

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { aiEnabled, writeBlurb } from "@/lib/ai";
+import { getLanguage } from "@/lib/language-server";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   const rough = String(b?.blurb ?? "").trim();
   if (!title && !rough) return NextResponse.json({ error: "Type a product name or a rough sentence first" }, { status: 400 });
   if (!aiEnabled()) return NextResponse.json({ error: "AI writing is off until the OpenAI key is set" }, { status: 503 });
-  const out = await writeBlurb(title || "Untitled product", rough || title);
+  const out = await writeBlurb(title || "Untitled product", rough || title, await getLanguage());
   if (!out) return NextResponse.json({ error: "GPT didn't answer in time. Try once more or write it yourself" }, { status: 502 });
   return NextResponse.json(out);
 }

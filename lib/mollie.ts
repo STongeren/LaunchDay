@@ -23,7 +23,7 @@ export type MolliePayment = {
 };
 type MollieLike = {
   payments: {
-    create(p: { amount: Amount; description: string; redirectUrl: string; webhookUrl?: string; metadata?: unknown }): Promise<MolliePayment>;
+    create(p: { amount: Amount; description: string; redirectUrl: string; webhookUrl?: string; metadata?: unknown; locale?: "fr_FR" }): Promise<MolliePayment>;
     get(id: string): Promise<MolliePayment>;
   };
   paymentRefunds: { create(p: { paymentId: string; amount: Amount }): Promise<{ id: string; status: string }> };

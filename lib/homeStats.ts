@@ -20,7 +20,7 @@ const SAMPLE_FEED: [string, boolean][] = [
 ];
 
 /** Live numbers for the homepage. When nothing has happened yet, labelled example numbers are used so the design can be judged. */
-export async function homeStats(): Promise<HomeStats> {
+export async function homeStats(translate: (message: string) => string): Promise<HomeStats> {
   const cs = await db.campaign.findMany({ where: { onBoard: true, hidden: false }, include: { backers: true }, orderBy: { createdAt: "asc" } });
   let unique = 0, raw = 0, scoreSum = 0, outsideSum = 0;
   const times: string[] = [];
@@ -32,8 +32,8 @@ export async function homeStats(): Promise<HomeStats> {
       const at = g.firstAt.toISOString();
       if (g.counted) times.push(at);
       const bad = g.flags.filter((f) => f !== "own_network" && f !== "shared_network");
-      if (bad.length) feed.push({ id: g.ids[0], text: `${c.title}: ${FLAG_TEXT[bad[0]].toLowerCase()}`, at, bad: true });
-      else if (g.counted) feed.push({ id: g.ids[0], text: `${c.title}: payment confirmed by Mollie`, at, bad: false });
+      if (bad.length) feed.push({ id: g.ids[0], text: `${c.title}: ${translate(FLAG_TEXT[bad[0]]).toLowerCase()}`, at, bad: true });
+      else if (g.counted) feed.push({ id: g.ids[0], text: `${c.title}: ${translate("payment confirmed by Mollie")}`, at, bad: false });
     }
   }
   if (unique > 0) {
@@ -49,7 +49,10 @@ export async function homeStats(): Promise<HomeStats> {
     unique: 47, raw: 52, teams: 8, credibility: 91, outside: 100,
     times: Array.from({ length: 8 }, (_, i) => t(i)),
     teamNames: padTeams(cs.map((c) => c.title)),
-    feed: SAMPLE_FEED.map(([text, bad], i) => ({ id: `s${i}`, text, at: hhmm(t(i)), bad })),
+    feed: SAMPLE_FEED.map(([text, bad], i) => {
+      const separator = text.indexOf(": ");
+      return { id: `s${i}`, text: text.slice(0, separator + 2) + translate(text.slice(separator + 2)), at: hhmm(t(i)), bad };
+    }),
     sample: true,
   };
 }
