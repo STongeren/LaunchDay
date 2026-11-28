@@ -14,12 +14,12 @@ export default async function Checkout({ params }: { params: Promise<{ id: strin
   if (!p) notFound();
   return (
     <div className="mx-auto max-w-md pt-4">
-      <p className="text-xs font-semibold tracking-wide text-amber">{t("LOCAL MOLLIE SIMULATOR, NOT REAL MOLLIE")}</p>
+      <p className="text-xs font-semibold tracking-wide text-amber">{t("MOLLIE PAYMENT SIMULATION")}</p>
       <div className="mt-3 rounded-md border border-line bg-white p-5">
         <p className="text-sm text-muted">{p.description}</p>
         <p className="num mt-1 text-4xl font-semibold">{t.money(Math.round(Number(p.amountValue) * 100))}</p>
         <p className="num mt-1 text-xs text-muted">{p.id}</p>
-        {p.status === "open" ? <div className="mt-5"><SimCheckout id={p.id} /></div> : <p className="mt-5 text-sm">{t("This payment is already ")}{t(p.status)}.</p>}
+        {p.status === "open" ? <div className="mt-5"><SimCheckout id={p.id} showPayerFields={!process.env.VERCEL} /></div> : <p className="mt-5 text-sm">{t("This payment is already ")}{t(p.status)}.</p>}
       </div>
     </div>
   );

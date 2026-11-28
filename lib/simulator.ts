@@ -1,11 +1,11 @@
 import { randomBytes } from "crypto";
 import type { SimPayment, SimRefund } from "@prisma/client";
-import { baseUrl, isSimulator, SIM_KEY } from "./mollie";
+import { baseUrl, isSimulator, simulatorKey } from "./mollie";
 
 export const simId = (prefix: string) => `${prefix}_${randomBytes(8).toString("base64url").replace(/[-_]/g, "x")}`;
 
 export function authorised(req: Request) {
-  return isSimulator() && req.headers.get("authorization") === `Bearer ${SIM_KEY}`;
+  return isSimulator() && req.headers.get("authorization") === `Bearer ${simulatorKey()}`;
 }
 
 /** Error body in Mollie's format (application/hal+json) */

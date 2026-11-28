@@ -8,10 +8,11 @@ import createMollieClient from "@mollie/api-client";
  *   The official client only talks HTTPS with public CAs, so for the simulator a small adapter
  *   with the same methods sends the same requests over plain HTTP. App code is identical.
  */
-export const SIM_KEY = "test_localsimulatorlocalsimulator00";
+export const simulatorKey = () => process.env.MOLLIE_SIMULATOR_SECRET
+  ?? (process.env.VERCEL ? "" : "test_localsimulatorlocalsimulator00");
 // The Mollie key comes from MOLLIE_API_KEY only
 export const mollieKey = () => (process.env.MOLLIE_API_KEY ?? "").trim();
-export const isSimulator = () => process.env.MOLLIE_SIMULATOR === "1" && !/^(test|live)_/.test(mollieKey());
+export const isSimulator = () => process.env.MOLLIE_SIMULATOR === "1" && Boolean(simulatorKey()) && !/^(test|live)_/.test(mollieKey());
 export const hasMollie = () => isSimulator() || /^(test|live)_/.test(mollieKey());
 export const baseUrl = () => process.env.PUBLIC_URL
   ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3334");
@@ -33,7 +34,7 @@ type MollieLike = {
 async function simCall(path: string, init?: RequestInit) {
   const r = await fetch(`${baseUrl()}/fake-mollie/v2/${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${SIM_KEY}`, Accept: "application/hal+json", "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${simulatorKey()}`, Accept: "application/hal+json", "Content-Type": "application/json" },
     cache: "no-store",
   });
   const json = await r.json();

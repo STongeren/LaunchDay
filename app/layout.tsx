@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="antialiased">
         <LanguageProvider language={language}>
         {simulation && (
-          <div className="bg-ink px-4 py-1.5 text-center text-xs font-medium text-paper">{t("Simulation: payments run on a local Mollie simulator. No real money moves.")}</div>
+          <div className="bg-ink px-4 py-1.5 text-center text-xs font-medium text-paper">{t("Simulation: no real payments are made.")}</div>
         )}
         {testMode && (
           <div className="bg-ink px-4 py-1.5 text-center text-xs font-medium text-paper">{t("Mollie test mode: real Mollie checkout, no real money moves.")}</div>

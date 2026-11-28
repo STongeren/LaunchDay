@@ -12,7 +12,11 @@ const normName = (n) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 const db = new PrismaClient();
 const existing = await db.campaign.findUnique({ where: { slug: "proof" } });
-if (existing) { console.log("proof campaign already exists"); process.exit(0); }
+if (existing) {
+  console.log("proof campaign already exists");
+  await db.$disconnect();
+  process.exit(0);
+}
 const seller = process.env.PROOF_SELLER ?? "Proof team";
 const c = await db.campaign.create({
   data: {
@@ -22,5 +26,6 @@ const c = await db.campaign.create({
     founderNameKey: hmac(normName(seller)), adminToken: randomBytes(18).toString("base64url"), onBoard: true,
   },
 });
-console.log(`created /c/proof. Dashboard link: ${process.env.PUBLIC_URL ?? "http://localhost:3334"}/dashboard/proof/open?key=${c.adminToken}`);
+if (process.argv.includes("--quiet")) console.log("Created /c/proof");
+else console.log(`created /c/proof. Dashboard link: ${process.env.PUBLIC_URL ?? "http://localhost:3334"}/dashboard/proof/open?key=${c.adminToken}`);
 await db.$disconnect();

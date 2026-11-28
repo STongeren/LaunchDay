@@ -14,7 +14,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   let method: string | null = null;
   let details: Record<string, string> | null = null;
-  if (status === "paid") {
+  if (status === "paid" && process.env.VERCEL) {
+    if (b.method !== "ideal" && b.method !== "creditcard") return Response.json({ error: "Pick a payment method" }, { status: 400 });
+    method = b.method;
+  } else if (status === "paid") {
     if (b.method === "ideal") {
       const name = String(b.name ?? "").trim();
       const iban = String(b.iban ?? "").replace(/\s+/g, "").toUpperCase();

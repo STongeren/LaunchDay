@@ -3,7 +3,7 @@ import { useTranslator } from "@/components/LanguageProvider";
 import { useState } from "react";
 
 // Stands in for Mollie's hosted checkout plus the bank. In live mode the bank supplies these details.
-export default function SimCheckout({ id }: { id: string }) {
+export default function SimCheckout({ id, showPayerFields }: { id: string; showPayerFields: boolean }) {
   const t = useTranslator();
   const [method, setMethod] = useState<"ideal" | "creditcard">("ideal");
   const [bank, setBank] = useState("ING");
@@ -35,7 +35,7 @@ export default function SimCheckout({ id }: { id: string }) {
         ))}
       </div>
 
-      {method === "ideal" ? (
+      {showPayerFields && (method === "ideal" ? (
         <div className="space-y-2">
           <div><label>{t("Bank")}</label>
             <select value={bank} onChange={(e) => setBank(e.target.value)}>
@@ -51,7 +51,7 @@ export default function SimCheckout({ id }: { id: string }) {
           <div><label>{t("Card holder")}</label><input value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><label>{t("Card number (any, simulated)")}</label><input inputMode="numeric" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} placeholder="4111 1111 1111 1111" /></div>
         </div>
-      )}
+      ))}
 
       {err && <p className="text-sm text-red">{err}</p>}
       <p className="text-xs text-muted">{t("Pick the outcome, like Mollie's test checkout:")}</p>
