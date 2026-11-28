@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { analyse } from "@/lib/signals";
-import { baseUrl, mollieMode } from "@/lib/mollie";
+import { baseUrl, hasEventTestPayments, mollieMode } from "@/lib/mollie";
 import LiveCounter from "@/components/LiveCounter";
 import PledgeForm from "@/components/PledgeForm";
 import BackedBanner from "@/components/BackedBanner";
@@ -32,6 +32,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   }).catch(() => null);
   if (!c) notFound();
   const closed = c.event && c.event.startAt.getTime() <= Date.now();
+  const eventTestPayments = c.event && hasEventTestPayments();
   const a = analyse(c, c.backers);
   const qr = await QRCode.toDataURL(`${baseUrl()}/c/${c.slug}?src=room`, { margin: 1, width: 240 });
   const cert = c.snapshots[0];
@@ -71,9 +72,13 @@ export default async function CampaignPage({ params, searchParams }: { params: P
           <div className="border border-ink bg-white p-5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="num text-4xl font-semibold">{t.money(c.depositCents)}</span>
-              <span className="text-right text-sm text-muted">{t("Deducted from the full price of {price}", { price: t.money(c.priceCents) })}</span>
+              <span className="text-right text-sm text-muted">{c.event
+                ? t("Test deposit")
+                : t("Deducted from the full price of {price}", { price: t.money(c.priceCents) })}</span>
             </div>
-            <p className="mt-3 text-sm">{t("Paid to ")}<b className="font-medium">{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</b>{t(" through Mollie.")}</p>
+            <p className="mt-3 text-sm">{c.event
+              ? t("Test checkout only. No real charge or 1% fee applies.")
+              : <>{t("Paid to ")}<b className="font-medium">{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</b>{t(" through Mollie.")}</>}</p>
             <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
               <div className="flex justify-between gap-4 py-2">
                 <dt className="text-muted">{t(c.event ? "Event starts" : "Expected delivery")}</dt>
@@ -82,7 +87,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                   : formatDeliveryDate(c.slug === "proof" ? t(c.deliveryEstimate) : c.deliveryEstimate, language)}</dd>
               </div>
               {c.event ? (
-                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Manage your deposit from the confirmation page.")}</dd></div>
+                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Cancellations")}</dt><dd className="text-right">{t("Contact the host to cancel. Automatic event refunds and no-show charges are disabled in this test.")}</dd></div>
               ) : <>
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Full refund any time before shipping")}</dd></div>
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
@@ -90,7 +95,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             </dl>
             <div className="mt-5">
               {closed ? <p className="text-sm">{t("Reservations are closed for this event.")}</p>
-                : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} testMode={mollieMode() === "mollie-test"} />}
+                : c.event && !eventTestPayments ? <p className="text-sm">{t("Event deposits are only available in test mode.")}</p>
+                  : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} event={Boolean(c.event)} testMode={mollieMode() === "mollie-test"} />}
             </div>
           </div>
           <p className="hint mt-3">{t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How we count")}</Link></p>

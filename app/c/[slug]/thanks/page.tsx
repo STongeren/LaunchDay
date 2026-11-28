@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { syncBacker } from "@/lib/sync";
 import { baseUrl } from "@/lib/mollie";
+import { sameToken } from "@/lib/admin";
 import RefundButton from "@/components/RefundButton";
 import ThanksLive, { ShareButton } from "@/components/ThanksLive";
 
@@ -23,15 +24,20 @@ export default async function Thanks({ params, searchParams }: { params: Promise
   const t = await getTranslator();
   const { slug } = await params;
   const { b, t: refundToken } = await searchParams;
-  let backer = b ? await db.backer.findUnique({ where: { id: b }, include: { campaign: true } }) : null;
-  if (!backer || backer.campaign.slug !== slug || refundToken !== backer.refundToken) notFound();
+  const details = { campaign: { include: { event: true } }, reservation: { select: { code: true } } } as const;
+  if (typeof b !== "string" || typeof refundToken !== "string") notFound();
+  let backer = await db.backer.findUnique({ where: { id: b }, include: details });
+  if (!backer || backer.campaign.slug !== slug || !sameToken(refundToken, backer.refundToken)) notFound();
   if (backer.molliePaymentId && backer.status === "open") {
     try { await syncBacker(backer.id); } catch (e) { console.error(e); }
-    backer = await db.backer.findUnique({ where: { id: backer.id }, include: { campaign: true } });
+    backer = await db.backer.findUnique({ where: { id: backer.id }, include: details });
+    if (!backer) notFound();
   }
-  const s = backer!.status;
-  const c = backer!.campaign;
-  const copy = COPY[s] ?? { title: s, body: "" };
+  const s = backer.status;
+  const c = backer.campaign;
+  const copy = s === "paid" && c.event
+    ? { title: "Reservation confirmed.", body: "Your test deposit is confirmed." }
+    : COPY[s] ?? { title: s, body: "" };
   const failed = ["failed", "canceled", "expired"].includes(s);
 
   return (
@@ -41,13 +47,19 @@ export default async function Thanks({ params, searchParams }: { params: Promise
       <p className="mt-4 text-lg">{t(copy.body)}</p>
       <ThanksLive status={s} slug={slug} />
 
-      {s === "paid" && (
+      {s === "paid" && c.event && (
+        <div className="mt-8 space-y-3">
+          {backer.reservation && <p><span className="block text-muted">{t("Booking code")}</span><strong className="num">{backer.reservation.code}</strong></p>}
+          <p className="hint">{t("Keep this link and show your booking code to the host. Contact the host if you need to cancel.")}</p>
+        </div>
+      )}
+      {s === "paid" && !c.event && (
         <div className="mt-8 space-y-3">
           <ShareButton url={`${baseUrl()}/c/${slug}?src=friend`} title={c.slug === "proof" ? t(c.title) : c.title} />
           <p className="hint">{t("Every person who backs it makes the proof stronger.")}</p>
           <div className="pt-6">
             <p className="label mb-2">{t("Changed your mind?")}</p>
-            <RefundButton id={backer!.id} token={backer!.refundToken} amount={t.money(c.depositCents)} />
+            <RefundButton id={backer.id} token={backer.refundToken} amount={t.money(c.depositCents)} />
             <p className="hint mt-2">{t("Keep this page: its link is your refund link. This browser also remembers it.")}</p>
           </div>
         </div>

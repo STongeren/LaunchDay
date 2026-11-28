@@ -17,10 +17,13 @@ Review the SQL in order before deploying to [Proof production](https://proof-lau
 1. `prisma/sql/bootstrap.sql` initializes the private `proof` schema and its six base tables. Run it only against a fresh schema.
 2. `prisma/sql/event-schedule.sql` adds `EventSettings`.
 3. `prisma/sql/event-types.sql` adds the event category and custom category fields.
+4. `prisma/sql/event-reservations.sql` adds the private guest list and columns for event policies and refund tracking.
 
 These files define tables and do not copy existing data. Check which tables already exist before applying SQL. If migrating existing campaigns or certificates, preserve their IDs, relationships, and the existing `HMAC_SECRET` and `SIGNING_KEY`.
 
 Set `DATABASE_URL`, `PUBLIC_URL`, `HMAC_SECRET`, and `SIGNING_KEY` in Vercel's Production environment. Keep the original Mollie test configuration, or configure `MOLLIE_SIMULATOR=1` and `MOLLIE_SIMULATOR_SECRET` for a simulated checkout. Use `npm run build` to generate Prisma for the selected database provider.
+
+Event deposits require the Mollie simulator or a test key. The private dashboard can list paid reservations and their booking codes. Check-in, cancellation, and refunds for events are only simulated at `/event-demo` and are not connected to paid reservations. Proof does not collect a no-show charge or charge a 1% event fee in this test flow.
 
 First, run the development server:
 

@@ -45,6 +45,11 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
   }
   const c = (await db.campaign.findUnique({ where: { slug }, include: { event: true, backers: true, snapshots: { orderBy: { createdAt: "desc" }, take: 5 } } }))!;
   if (c.event) {
+    const guests = await db.eventReservation.findMany({
+      where: { backer: { campaignId: c.id, status: "paid" } },
+      select: { code: true, guestName: true, checkedInAt: true },
+      orderBy: { guestName: "asc" },
+    });
     return (
       <div className="space-y-6 pt-2">
         <p className="label">{t("Event dashboard / private")}</p>
@@ -60,6 +65,20 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
             <dd className="num mt-2 text-2xl">{c.backers.filter((backer) => backer.status === "paid").length}</dd>
           </div>
         </dl>
+        <section className="panel p-5">
+          <h2 className="font-display text-xl font-semibold">{t("Private guest list")}</h2>
+          {guests.length ? (
+            <ul className="mt-3 divide-y divide-line">
+              {guests.map((guest) => (
+                <li key={guest.code} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                  <span className="break-all">{guest.guestName}</span>
+                  <span className="num text-sm">{guest.code}</span>
+                  <span className="text-sm text-muted">{t(guest.checkedInAt ? "Checked in" : "Not checked in")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="hint mt-2">{t("No paid event reservations yet.")}</p>}
+        </section>
         <div className="flex flex-wrap gap-2">
           <Link href={`/c/${c.slug}`} className="btn-ghost">{t("Public page")}</Link>
           <CopyButton text={`${baseUrl()}/c/${c.slug}`} />

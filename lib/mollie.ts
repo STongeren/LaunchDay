@@ -14,6 +14,7 @@ export const simulatorKey = () => process.env.MOLLIE_SIMULATOR_SECRET
 export const mollieKey = () => (process.env.MOLLIE_API_KEY ?? "").trim();
 export const isSimulator = () => process.env.MOLLIE_SIMULATOR === "1" && Boolean(simulatorKey()) && !/^(test|live)_/.test(mollieKey());
 export const hasMollie = () => isSimulator() || /^(test|live)_/.test(mollieKey());
+export const hasEventTestPayments = () => isSimulator() || mollieKey().startsWith("test_");
 export const baseUrl = () => process.env.PUBLIC_URL
   ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3334");
 export const isLocal = () => /localhost|127\.0\.0\.1/.test(baseUrl());

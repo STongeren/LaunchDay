@@ -35,6 +35,8 @@ model EventSettings {
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   startAt    DateTime
   timeZone   String
+  cancelHours Int?
+  refundOnCheckIn Boolean @default(false)
   eventType       String?
   customEventType String?
 }
@@ -62,6 +64,19 @@ model Backer {
   status          String   @default("open") // open | paid | failed | canceled | expired | refunding | refunded
   refundToken     String   @unique
   createdAt       DateTime @default(now())
+  reservation     EventReservation?
+}
+
+model EventReservation {
+  backerId           String    @id
+  backer             Backer    @relation(fields: [backerId], references: [id], onDelete: Cascade)
+  guestName          String
+  code               String    @unique
+  checkedInAt        DateTime?
+  cancelledAt        DateTime?
+  refundId           String?
+  refundStatus       String?
+  refundAttemptedAt  DateTime?
 }
 
 // ---- Local Mollie simulator (only used when MOLLIE_SIMULATOR=1) ----

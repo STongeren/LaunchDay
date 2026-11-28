@@ -2,14 +2,20 @@
 import { useTranslator } from "@/components/LanguageProvider";
 import { useState } from "react";
 
-export default function PledgeForm({ slug, source, deposit, testMode = false }: { slug: string; source: string; deposit: string; testMode?: boolean }) {
+export default function PledgeForm({ slug, source, deposit, testMode = false, event = false }: { slug: string; source: string; deposit: string; testMode?: boolean; event?: boolean }) {
   const t = useTranslator();
   const [email, setEmail] = useState("");
+  const [guestName, setGuestName] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function go(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (event && !guestName.trim()) {
+      setErr(t("Enter the name for your reservation."));
+      e.currentTarget.querySelector<HTMLInputElement>("#guestName")?.focus();
+      return;
+    }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
       setErr(t("Enter a valid email so we can confirm your reservation."));
       // Bring the field into view when the submit button is pinned to the bottom on phones.
@@ -26,7 +32,7 @@ export default function PledgeForm({ slug, source, deposit, testMode = false }: 
     try {
       const r = await fetch(`/api/campaigns/${slug}/pledge`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source }), signal: ctrl.signal,
+        body: JSON.stringify({ email, source, ...(event && { guestName }) }), signal: ctrl.signal,
       });
       const d = await r.json().catch(() => ({}));
       if (d.checkoutUrl) { location.href = d.checkoutUrl; return; }
@@ -41,6 +47,11 @@ export default function PledgeForm({ slug, source, deposit, testMode = false }: 
 
   return (
     <form onSubmit={go} noValidate>
+      {event && <div className="mb-4">
+        <label htmlFor="guestName">{t("Name for check-in")}</label>
+        <input id="guestName" autoComplete="name" value={guestName} maxLength={80} required onChange={(e) => { setGuestName(e.target.value); setErr(""); }} />
+        <p className="hint">{t("Only the event host sees this name.")}</p>
+      </div>}
       <label htmlFor="email">{t("Your email")}</label>
       <input id="email" name="email" type="email" inputMode="email" autoComplete="email" value={email}
         onChange={(e) => { setEmail(e.target.value); setErr(""); }} placeholder={t("you@example.com")} />
