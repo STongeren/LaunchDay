@@ -3,6 +3,7 @@ import { translator } from "@/lib/language";
 import { organizerAccountsEnabled } from "@/lib/organizer-auth";
 import { LanguageProvider, LanguageSwitch } from "@/components/LanguageProvider";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/inter";
@@ -31,7 +32,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="payment-mode-banner px-4 py-1.5 text-center text-xs font-medium">{t("Mollie test mode: real Mollie checkout, no real money moves.")}</div>
         )}
         <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-5">
-          <Link href="/" className="font-display text-2xl font-semibold leading-none">Proof</Link>
+          <Link href="/" className="font-display inline-flex shrink-0 items-center gap-1.5 text-2xl font-semibold leading-none">
+            <span className="grid size-8 place-items-center" aria-hidden="true">
+              <Image src="/proof-logo.png" alt="" width={48} height={48} className="proof-logo size-8 scale-[1.5]" />
+            </span>
+            Proof
+          </Link>
           <nav className="flex flex-wrap items-center gap-2 text-sm sm:gap-5">
             <Link href="/how" className="hidden text-muted hover:text-ink sm:inline">{t("How registration works")}</Link>
             {organizerAccountsEnabled() && <Link href="/organizer" className="text-muted hover:text-ink">{t("Organizers")}</Link>}
