@@ -11,7 +11,7 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLanguage());
-  return { title: "Proof", description: t("Waitlists lie. Pre-orders don't. Verified demand for founders, built on Mollie.") };
+  return { title: "Proof", description: t("Hackathon registrations · Built on Mollie") };
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -33,10 +33,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-5">
           <Link href="/" className="font-display text-2xl font-semibold leading-none">Proof</Link>
           <nav className="flex flex-wrap items-center gap-2 text-sm sm:gap-5">
-            <Link href="/board" className="hidden text-muted hover:text-ink sm:inline">{t("Demand Board")}</Link>
-            <Link href="/how" className="hidden text-muted hover:text-ink sm:inline">{t("How we count")}</Link>
+            <Link href="/how" className="hidden text-muted hover:text-ink sm:inline">{t("How registration works")}</Link>
             {organizerAccountsEnabled() && <Link href="/organizer" className="text-muted hover:text-ink">{t("Organizers")}</Link>}
-            <Link href="/new" className="btn !min-h-0 !py-2 text-sm">{t("Create a page")}</Link>
+            <Link href="/new" className="btn !min-h-0 !py-2 text-sm">{t("Create a hackathon")}</Link>
             <LanguageSwitch />
           </nav>
         </header>
@@ -44,9 +43,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <footer className="mx-auto max-w-5xl border-t border-line px-5 py-8 text-xs text-muted">
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <span>{t("Payments by Mollie. Proof never holds your money.")}</span>
-            <Link href="/how" className="underline">{t("How we count")}</Link>
+            <Link href="/how" className="underline">{t("How registration works")}</Link>
             <Link href="/how#privacy" className="underline">{t("Privacy")}</Link>
-            <Link href="/board" className="underline">{t("Demand Board")}</Link>
           </div>
         </footer>
         </LanguageProvider>

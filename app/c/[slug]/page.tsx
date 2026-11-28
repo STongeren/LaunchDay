@@ -33,7 +33,19 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   if (!c) notFound();
   const closed = c.event && c.event.startAt.getTime() <= Date.now();
   const checkInDeposit = c.event?.refundOnCheckIn === true;
+  const hackathon = c.event?.eventType === "hackathon";
   const eventTestPayments = checkInDeposit ? isSimulator() : hasEventTestPayments();
+  const confirmed = hackathon ? (await db.backer.findMany({
+    where: {
+      campaignId: c.id, mode: "simulation", molliePaymentId: { not: null },
+      OR: [
+        { status: "paid", reservation: { is: { cancelledAt: null } } },
+        { status: "refunded", reservation: { is: { checkedInAt: { not: null }, cancelledAt: null, refundStatus: "refunded" } } },
+      ],
+    },
+    select: { emailKey: true },
+    distinct: ["emailKey"],
+  })).length : 0;
   const a = analyse(c, c.backers);
   const qr = await QRCode.toDataURL(`${baseUrl()}/c/${c.slug}?src=room`, { margin: 1, width: 240 });
   const cert = c.snapshots[0];
@@ -64,7 +76,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
           <div className="mt-8 hidden items-center gap-5 md:flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt={t("QR code to this page")} className="h-32 w-32 border border-line bg-white p-1" />
-            <p className="text-sm text-muted">{t("Scan to back this on your phone.")}<br />{t("Counted once per person.")}</p>
+            <p className="text-sm text-muted">{c.event ? t("Scan to open registration on your phone.") : <>{t("Scan to back this on your phone.")}<br />{t("Counted once per person.")}</>}</p>
           </div>
           {cert && <Link href={`/verify/${cert.id}`} className="label mt-6 inline-block underline">{t("Verified by Proof: see certificate")}</Link>}
         </section>
@@ -94,13 +106,21 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
               </>}
             </dl>
+            {hackathon && <div className="mt-5 rounded-md border border-line bg-paper p-4">
+              <p className="font-semibold">{t(
+                confirmed === 0 ? "No confirmed test registrations yet"
+                  : confirmed === 1 ? "{count} registration with a confirmed test deposit" : "{count} registrations with confirmed test deposits",
+                { count: confirmed },
+              )}</p>
+              <p className="hint mt-1">{t("Counted once per email address. Participant names stay private.")}</p>
+            </div>}
             <div className="mt-5">
               {closed ? <p className="text-sm">{t("Reservations are closed for this event.")}</p>
                 : c.event && !eventTestPayments ? <p className="text-sm">{t(checkInDeposit ? "Refundable check-in deposits are available in the simulator." : "Event deposits are only available in test mode.")}</p>
                   : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} event={Boolean(c.event)} testMode={mollieMode() === "mollie-test"} />}
             </div>
           </div>
-          <p className="hint mt-3">{t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How we count")}</Link></p>
+          <p className="hint mt-3">{t("Payments by Mollie. Proof never holds your money. ")}<Link href="/how" className="underline">{t("How registration works")}</Link></p>
         </section>
       </div>
     </div>

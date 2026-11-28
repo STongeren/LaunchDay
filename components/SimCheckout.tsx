@@ -26,6 +26,7 @@ export default function SimCheckout({ id, showPayerFields }: { id: string; showP
 
   return (
     <div className="space-y-4">
+      <p className="text-sm text-muted">{t("Use fictional payment details. The simulator does not contact your bank.")}</p>
       <div className="grid grid-cols-2 gap-2 text-sm">
         {(["ideal", "creditcard"] as const).map((m) => (
           <button key={m} type="button" onClick={() => setMethod(m)}

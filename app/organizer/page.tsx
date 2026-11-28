@@ -45,7 +45,7 @@ export default async function OrganizerPage({ searchParams }: { searchParams: Pr
         </div>
         <form action={signOutOrganizer}><button className="btn-ghost">{t("Sign out")}</button></form>
       </div>
-      <Link className="btn" href="/new">{t("Create an event")}</Link>
+      <Link className="btn" href="/new">{t("Create a hackathon")}</Link>
       <div className="panel p-5">
         {events.length ? (
           <ul className="divide-y divide-line">

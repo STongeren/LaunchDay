@@ -4,6 +4,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ### Local feedback demo
 
+New registration pages are for free hackathons with a refundable test deposit of €1–€5. The public count uses confirmed simulator deposits, one registration per email address. Existing links remain usable.
+
 With Node.js 22 or newer, run `npm ci` once, then `npm run demo`. Open [Proof on localhost](http://127.0.0.1:3198/). The command creates or updates the local SQLite database, adds the sample pre-order page, and starts a local build with the Mollie simulator. Creating an event, reserving, check-in, and the simulated refund all use this database.
 
 Keep the server running while showing the demo on this computer or sharing your screen. The server listens on loopback. SQLite data stays in `prisma/dev.db-feedback` between runs. The generated local secrets stay in the ignored `.env.feedback.local`. To use another local port, set `PROOF_DEMO_PORT` before running the command.
@@ -33,6 +35,8 @@ These files define tables and do not copy existing data. Check which tables alre
 Set `DATABASE_URL`, `PUBLIC_URL`, `HMAC_SECRET`, and `SIGNING_KEY` in Vercel's Production environment. Keep the original Mollie test configuration, or configure `MOLLIE_SIMULATOR=1` and `MOLLIE_SIMULATOR_SECRET` for a simulated checkout. Use `npm run build` to generate Prisma for the selected database provider.
 
 Event deposits require the Mollie simulator or a test key. Free events with a refundable deposit use the simulator. The host can check in a paid reservation in the private dashboard and return its entire simulated deposit. The event demo illustrates cancellation and no-shows. Proof applies no no-show charge or 1% fee in this test flow.
+
+Mollie supports holding funds on supported cards with manual capture. Check-in can release an authorization. A later review would have to account for the consent terms, cancellation, evidence, an appeal window, and the payment-specific `captureBefore` deadline before any no-show capture. iDEAL is absent from Mollie's manual-capture list. [Mollie authorization guide](https://docs.mollie.com/docs/place-a-hold-for-a-payment)
 
 First, run the development server:
 
