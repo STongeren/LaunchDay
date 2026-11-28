@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { analyse } from "@/lib/signals";
-import { baseUrl, hasEventTestPayments, mollieMode } from "@/lib/mollie";
+import { baseUrl, hasEventTestPayments, isSimulator, mollieMode } from "@/lib/mollie";
 import LiveCounter from "@/components/LiveCounter";
 import PledgeForm from "@/components/PledgeForm";
 import BackedBanner from "@/components/BackedBanner";
@@ -32,7 +32,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   }).catch(() => null);
   if (!c) notFound();
   const closed = c.event && c.event.startAt.getTime() <= Date.now();
-  const eventTestPayments = c.event && hasEventTestPayments();
+  const checkInDeposit = c.event?.refundOnCheckIn === true;
+  const eventTestPayments = checkInDeposit ? isSimulator() : hasEventTestPayments();
   const a = analyse(c, c.backers);
   const qr = await QRCode.toDataURL(`${baseUrl()}/c/${c.slug}?src=room`, { margin: 1, width: 240 });
   const cert = c.snapshots[0];
@@ -73,11 +74,11 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             <div className="flex items-baseline justify-between gap-3">
               <span className="num text-4xl font-semibold">{t.money(c.depositCents)}</span>
               <span className="text-right text-sm text-muted">{c.event
-                ? t("Test deposit")
+                ? t(checkInDeposit ? "Refundable test deposit" : "Test deposit")
                 : t("Deducted from the full price of {price}", { price: t.money(c.priceCents) })}</span>
             </div>
             <p className="mt-3 text-sm">{c.event
-              ? t("Test checkout only. No real charge or 1% fee applies.")
+              ? t(checkInDeposit ? "Free event. The host checks you in and your full test deposit is returned. No money moves." : "Test checkout only. No real charge or 1% fee applies.")
               : <>{t("Paid to ")}<b className="font-medium">{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</b>{t(" through Mollie.")}</>}</p>
             <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
               <div className="flex justify-between gap-4 py-2">
@@ -87,7 +88,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
                   : formatDeliveryDate(c.slug === "proof" ? t(c.deliveryEstimate) : c.deliveryEstimate, language)}</dd>
               </div>
               {c.event ? (
-                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Cancellations")}</dt><dd className="text-right">{t("Contact the host to cancel. Automatic event refunds and no-show charges are disabled in this test.")}</dd></div>
+                <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Cancellations")}</dt><dd className="text-right">{t(checkInDeposit ? "Contact the host to cancel. No automatic no-show charges apply." : "Contact the host to cancel. Automatic event refunds and no-show charges are disabled in this test.")}</dd></div>
               ) : <>
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("Changed your mind?")}</dt><dd className="text-right">{t("Full refund any time before shipping")}</dd></div>
                 <div className="flex justify-between gap-4 py-2"><dt className="text-muted">{t("After delivery")}</dt><dd className="text-right">{t("14-day right of withdrawal")}</dd></div>
@@ -95,7 +96,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
             </dl>
             <div className="mt-5">
               {closed ? <p className="text-sm">{t("Reservations are closed for this event.")}</p>
-                : c.event && !eventTestPayments ? <p className="text-sm">{t("Event deposits are only available in test mode.")}</p>
+                : c.event && !eventTestPayments ? <p className="text-sm">{t(checkInDeposit ? "Refundable check-in deposits are available in the simulator." : "Event deposits are only available in test mode.")}</p>
                   : <PledgeForm slug={c.slug} source={src ?? "direct"} deposit={t.money(c.depositCents)} event={Boolean(c.event)} testMode={mollieMode() === "mollie-test"} />}
             </div>
           </div>

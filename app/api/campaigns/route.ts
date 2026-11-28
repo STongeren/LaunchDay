@@ -100,9 +100,13 @@ export async function POST(req: Request) {
   } else if (!deliveryEstimate) {
     errors.deliveryEstimate = "Enter an event date or delivery estimate.";
   }
-  if (!Number.isInteger(price) || price < 100 || price > 1_000_000) errors.price = "Price between €1 and €10,000";
+  const freeEvent = b.kind === "event" && price === 0;
+  if (!freeEvent && (!Number.isInteger(price) || price < 100 || price > 1_000_000)) {
+    errors.price = b.kind === "event" ? "Enter €0 or a price between €1 and €10,000." : "Price between €1 and €10,000";
+  }
   if (!Number.isInteger(deposit) || deposit < 100) errors.deposit = "Deposit of at least €1";
-  else if (Number.isInteger(price) && deposit > price) errors.deposit = "Deposit can't be more than the price";
+  else if (freeEvent && deposit > 1_000_000) errors.deposit = "Deposit of at most €10,000";
+  else if (!freeEvent && Number.isInteger(price) && deposit > price) errors.deposit = "Deposit can't be more than the price";
   if (Object.keys(errors).length) return NextResponse.json({ error: "Check the highlighted fields", errors }, { status: 400 });
 
   const branding = b.brandingImage == null ? null : await prepareBranding(b.brandingImage, b.brandingStyle);
@@ -124,6 +128,7 @@ export async function POST(req: Request) {
       onBoard: b.kind !== "event" && b.onBoard !== false,
       ...(startAt && { event: { create: {
         startAt, timeZone: b.timeZone, eventType, customEventType: eventType === "other" ? customEventType : null,
+        refundOnCheckIn: freeEvent,
       } } }),
       ...(branding && { branding: { create: branding } }),
     },

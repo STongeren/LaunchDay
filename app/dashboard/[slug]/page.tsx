@@ -5,7 +5,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { campaignForAdmin } from "@/lib/admin";
 import { analyse, FLAG_TEXT, type Flag } from "@/lib/signals";
-import { baseUrl } from "@/lib/mollie";
+import { baseUrl, isSimulator } from "@/lib/mollie";
+import { checkIn } from "./check-in";
 import CopyButton from "@/components/CopyButton";
 import SnapshotButton from "@/components/SnapshotButton";
 import ProofStrip from "@/components/ProofStrip";
@@ -28,7 +29,7 @@ function Stat({ value, label, help }: { value: string | number; label: string; h
   );
 }
 
-export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Dashboard({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ "check-in"?: string }> }) {
   const language = await getLanguage();
   const t = translator(language);
   const { slug } = await params;
@@ -45,9 +46,11 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
   }
   const c = (await db.campaign.findUnique({ where: { slug }, include: { event: true, backers: true, snapshots: { orderBy: { createdAt: "desc" }, take: 5 } } }))!;
   if (c.event) {
+    const showCheckIn = c.event.refundOnCheckIn && isSimulator();
+    const checkInFailed = (await searchParams)["check-in"] === "unavailable";
     const guests = await db.eventReservation.findMany({
-      where: { backer: { campaignId: c.id, status: "paid" } },
-      select: { code: true, guestName: true, checkedInAt: true },
+      where: { backer: { campaignId: c.id }, OR: [{ backer: { status: "paid" } }, { checkedInAt: { not: null } }] },
+      select: { code: true, guestName: true, checkedInAt: true, refundStatus: true, backer: { select: { id: true, mode: true } } },
       orderBy: { guestName: "asc" },
     });
     return (
@@ -62,11 +65,12 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
           </div>
           <div>
             <dt className="label">{t("Paid reservations")}</dt>
-            <dd className="num mt-2 text-2xl">{c.backers.filter((backer) => backer.status === "paid").length}</dd>
+            <dd className="num mt-2 text-2xl">{c.backers.filter((backer) => backer.status === "paid").length + guests.filter((guest) => guest.refundStatus === "refunded").length}</dd>
           </div>
         </dl>
         <section className="panel p-5">
           <h2 className="font-display text-xl font-semibold">{t("Private guest list")}</h2>
+          {checkInFailed && <p role="alert" className="mt-2 text-sm text-red">{t("Check-in was unavailable. Check the current reservation status before trying again.")}</p>}
           {guests.length ? (
             <ul className="mt-3 divide-y divide-line">
               {guests.map((guest) => (
@@ -74,6 +78,12 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
                   <span className="break-all">{guest.guestName}</span>
                   <span className="num text-sm">{guest.code}</span>
                   <span className="text-sm text-muted">{t(guest.checkedInAt ? "Checked in" : "Not checked in")}</span>
+                  {guest.refundStatus === "refunded" && <span className="text-sm">{t("Test deposit fully refunded")}</span>}
+                  {showCheckIn && !guest.checkedInAt && guest.backer.mode === "simulation" && (
+                    <form action={checkIn.bind(null, slug, guest.backer.id)}>
+                      <button className="btn-ghost" type="submit">{t("Check in and refund test deposit")}</button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>

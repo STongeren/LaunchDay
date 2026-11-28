@@ -43,6 +43,7 @@ export default function NewCampaign() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState("");
   const event = f.reservationType !== "startup";
+  const freeEvent = event && /^0+(?:[.,]0{1,2})?$/.test(f.price.trim());
   const startsAt = event ? eventStart(f.eventDate, f.eventTime, f.timeZone) : null;
   const invalidStart = event && f.eventDate && f.eventTime && (!startsAt || startsAt.getTime() <= Date.now());
 
@@ -57,7 +58,10 @@ export default function NewCampaign() {
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { value } = e.target;
     setF((current) => ({ ...current, [k]: value }));
-    setErrors((current) => ({ ...current, [k]: "", ...(k === "eventTime" || k === "timeZone" ? { eventDate: "" } : {}) }));
+    setErrors((current) => ({ ...current, [k]: "",
+      ...(k === "eventTime" || k === "timeZone" ? { eventDate: "" } : {}),
+      ...(k === "price" ? { deposit: "" } : {}),
+    }));
   };
 
   async function chooseBranding(e: React.ChangeEvent<HTMLInputElement>) {
@@ -238,10 +242,12 @@ export default function NewCampaign() {
         <div className="panel-body space-y-4 border-t border-line">
           <h2 className="font-display text-lg font-semibold">{t("Price and deposit")}</h2>
           <div className="grid grid-cols-2 gap-4">
-            <Field id="price" label={t("Full price (€)")} error={errors.price && t(errors.price)}><input id="price" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="25" required /></Field>
+            <Field id="price" label={t(event ? "Ticket price (€)" : "Full price (€)")} error={errors.price && t(errors.price)} hint={event ? t("Enter €0 for a free event.") : undefined}><input id="price" inputMode="decimal" value={f.price} onChange={set("price")} placeholder={event ? "0" : "25"} required /></Field>
             <Field id="deposit" label={t("Deposit (€)")} error={errors.deposit && t(errors.deposit)}><input id="deposit" inputMode="decimal" value={f.deposit} onChange={set("deposit")} required /></Field>
           </div>
-          <p className="hint">{t("People pay the deposit when they reserve. It counts toward the full price.")}</p>
+          <p className="hint">{t(freeEvent
+            ? "Guests leave a refundable deposit. The simulator returns it in full when you check them in."
+            : "People pay the deposit when they reserve. It counts toward the full price.")}</p>
         </div>
 
         <div className="panel-body space-y-5 border-t border-line">

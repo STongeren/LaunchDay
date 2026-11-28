@@ -35,7 +35,9 @@ export default async function Thanks({ params, searchParams }: { params: Promise
   }
   const s = backer.status;
   const c = backer.campaign;
-  const copy = s === "paid" && c.event
+  const copy = s === "refunded" && c.event?.refundOnCheckIn && backer.mode === "simulation"
+    ? { title: "Test deposit fully refunded", body: "The host checked you in. Your total cost was €0." }
+    : s === "paid" && c.event
     ? { title: "Reservation confirmed.", body: "Your test deposit is confirmed." }
     : COPY[s] ?? { title: s, body: "" };
   const failed = ["failed", "canceled", "expired"].includes(s);

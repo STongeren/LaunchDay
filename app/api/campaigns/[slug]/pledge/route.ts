@@ -5,13 +5,14 @@ import { hmac, normEmail, normIban, normName } from "@/lib/crypto";
 import { ipPrefix } from "@/lib/signals";
 import { getLanguage } from "@/lib/language-server";
 import { translator } from "@/lib/language";
-import { baseUrl, hasEventTestPayments, hasMollie, mollie, mollieAmount, mollieMode, sendWebhook } from "@/lib/mollie";
+import { baseUrl, hasEventTestPayments, hasMollie, isSimulator, mollie, mollieAmount, mollieMode, sendWebhook } from "@/lib/mollie";
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const c = await db.campaign.findUnique({ where: { slug }, include: { event: true } });
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (c.event && c.event.startAt.getTime() <= Date.now()) return NextResponse.json({ error: "Reservations are closed for this event." }, { status: 409 });
+  if (c.event?.refundOnCheckIn && !isSimulator()) return NextResponse.json({ error: "Refundable check-in deposits are available in the simulator." }, { status: 409 });
   if (c.event && !hasEventTestPayments()) return NextResponse.json({ error: "Event deposits are only available in test mode." }, { status: 409 });
   if (!hasMollie()) return NextResponse.json({ error: "Payments are not configured (no Mollie key and simulator off)" }, { status: 503 });
 
