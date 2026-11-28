@@ -104,7 +104,17 @@ export default function NewCampaign() {
     <div className="grid gap-12 pt-4 md:grid-cols-[1fr_1.15fr] md:gap-16 md:pt-10">
       <section className="md:sticky md:top-10 md:self-start">
         <h1 className="font-display text-5xl font-semibold leading-[0.95] tracking-tight">{t("Create a pre-order page")}</h1>
-        <p className="mt-5 max-w-sm text-muted">{t("Set up a page for your event or product. Share the link so people can reserve with a deposit through Mollie.")}</p>
+        <p className="mt-5 max-w-sm text-muted">{t("Share a page where people can reserve with a small deposit.")}</p>
+        <dl className="mt-6 max-w-sm space-y-4 border-t border-line pt-5 text-sm">
+          <div>
+            <dt className="font-semibold">{t("Validate startup demand")}</dt>
+            <dd className="mt-1 text-muted">{t("Take pre-orders for a new product and show investors how many people committed.")}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">{t("Take event reservations")}</dt>
+            <dd className="mt-1 text-muted">{t("Collect deposits for a workshop, meetup or launch so you can plan for attendance.")}</dd>
+          </div>
+        </dl>
       </section>
 
       <form onSubmit={submit} noValidate className="panel">

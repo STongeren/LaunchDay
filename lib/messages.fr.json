@@ -1,4 +1,9 @@
 {
+  "Share a page where people can reserve with a small deposit.": "Partagez une page où chacun peut réserver en versant un petit acompte.",
+  "Validate startup demand": "Valider la demande pour votre startup",
+  "Take pre-orders for a new product and show investors how many people committed.": "Prenez des précommandes pour un nouveau produit et montrez aux investisseurs combien de personnes se sont engagées.",
+  "Take event reservations": "Prendre des réservations pour un événement",
+  "Collect deposits for a workshop, meetup or launch so you can plan for attendance.": "Demandez un acompte pour un atelier, une rencontre ou un lancement afin de prévoir le nombre de participants.",
   "MOLLIE PAYMENT SIMULATION": "SIMULATION DE PAIEMENT MOLLIE",
   "Simulation: no real payments are made.": "Simulation : aucun paiement réel n’est effectué.",
   "Set up a page for your event or product. Share the link so people can reserve with a deposit through Mollie.": "Créez une page pour votre événement ou votre produit, puis partagez le lien. Les participants ou clients pourront réserver en versant un acompte via Mollie.",
