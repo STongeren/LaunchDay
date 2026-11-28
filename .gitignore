@@ -42,3 +42,4 @@ next-env.d.ts
 
 .signing-key.pem
 /prisma/dev.db*
+/prisma/.generated-postgresql.prisma

@@ -2,6 +2,14 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Database
+
+For local SQLite, set `DATABASE_URL="file:./dev.db"` in the ignored `.env` file. To use Supabase instead, open **Connect** in the Proof project dashboard and put the **Session pooler** PostgreSQL URL in that same variable. Substitute the database password, URL-encode any reserved characters in it, and add `schema=proof&sslmode=require` to the query string. Keep the connection string server-side.
+
+Run `npm run db:push` to initialize an empty Proof database, then `npm run dev`. Use the same database provider when building and running a production build. For a serverless deployment, use the transaction pooler with `pgbouncer=true` for `DATABASE_URL` and the session pooler for `DIRECT_URL`. Use the same schema in both URLs. [Supabase Prisma setup](https://supabase.com/docs/guides/database/prisma)
+
+Setting a new connection URL switches databases. Existing SQLite rows stay in the SQLite file and need a separate import if they should appear in Supabase.
+
 First, run the development server:
 
 ```bash

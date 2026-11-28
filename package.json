@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "node scripts/pick-db.mjs && prisma generate && next build",
-    "db:push": "node scripts/pick-db.mjs && prisma db push",
+    "dev": "node scripts/prisma.mjs generate && next dev",
+    "build": "node scripts/prisma.mjs generate && next build",
+    "db:push": "node scripts/prisma.mjs db push",
     "start": "next start",
     "lint": "next lint"
   },
