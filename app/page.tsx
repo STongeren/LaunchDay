@@ -27,6 +27,11 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="mx-auto mt-16 max-w-3xl rounded-2xl border border-line bg-tint px-6 py-10 text-center sm:px-10 md:mt-24" aria-labelledby="planning-h">
+        <h2 id="planning-h" className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{t("How many people should you plan for?")}</h2>
+        <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted">{t("Ordering food, setting out chairs, or choosing a venue? Proof shows how many people have confirmed with a refundable deposit, so you can plan your hackathon with a clearer headcount.")}</p>
+      </section>
+
       <section className="bleed notch mt-20 bg-stage text-white md:mt-28" aria-labelledby="how-h">
         <div className="dots mx-auto max-w-5xl px-5 pb-20 pt-24 md:pb-28 md:pt-32">
           <Reveal className="text-center">
