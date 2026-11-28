@@ -46,7 +46,7 @@ export async function writeBlurb(title: string, rough: string, language: Languag
     `You write pre-order pages for early-stage products. Write in plain ${language === "fr" ? "French" : "English"}, without hype, emoji, or exclamation marks. ` +
       "Return JSON: {\"blurb\": string, \"delivery\": string}. blurb: at most 2 sentences, at most 220 characters, says what it is and who it is for. " +
       "delivery: a realistic month and year in the requested language, at least 4 months from now. Invent nothing about features the founder did not mention.",
-    `Product name: ${title.slice(0, 80)}\nFounder's rough description: ${rough.slice(0, 400)}`,
+    `Reply with a JSON object only.Product name: ${title.slice(0, 80)}\nFounder's rough description: ${rough.slice(0, 400)}`,
     { maxTokens: 200, json: true },
   );
   if (!out) return null;
