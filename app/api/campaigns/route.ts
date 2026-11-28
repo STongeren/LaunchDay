@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { db } from "@/lib/db";
 import { MAX_BRANDING_BYTES } from "@/lib/campaign-branding";
 import { calendarDate, eventStart, todayIn } from "@/lib/campaign-schedule";
+import { isEventType, MAX_CUSTOM_EVENT_TYPE_LENGTH } from "@/lib/event-types";
 import { hmac, normIban, normName } from "@/lib/crypto";
 import { adminCookie, cookieOptions } from "@/lib/admin";
 import { baseUrl } from "@/lib/mollie";
@@ -73,6 +74,8 @@ export async function POST(req: Request) {
   const price = cents(b.price);
   const deposit = cents(b.deposit);
   const startAt = b.kind === "event" ? eventStart(b.eventDate, b.eventTime, b.timeZone) : null;
+  const eventType = isEventType(b.eventType) ? b.eventType : null;
+  const customEventType = typeof b.customEventType === "string" ? b.customEventType.trim() : "";
   const deliveryDay = b.kind === "startup" ? calendarDate(b.deliveryDate) : null;
   const founderEmail = String(b.founderEmail ?? "").trim().toLowerCase();
   const founderIban = String(b.founderIban ?? "").trim();
@@ -82,6 +85,10 @@ export async function POST(req: Request) {
   if (!title) errors.title = "Enter a product or event name.";
   if (!sellerName) errors.sellerName = "Enter the public name of the host or seller.";
   if (b.kind === "event") {
+    if (b.eventType !== undefined && !eventType) errors.reservationType = "Choose a valid event type.";
+    if (eventType === "other" && (!customEventType || customEventType.length > MAX_CUSTOM_EVENT_TYPE_LENGTH)) {
+      errors.customEventType = "Enter an event type of 60 characters or fewer.";
+    }
     if (!startAt || startAt.getTime() <= Date.now()) {
       errors.eventDate = "Choose a future date and a valid local time for your event.";
     } else deliveryEstimate = b.eventDate;
@@ -115,7 +122,9 @@ export async function POST(req: Request) {
       founderEmailDomain: founderEmail.includes("@") ? founderEmail.split("@")[1] : null,
       adminToken: randomBytes(18).toString("base64url"),
       onBoard: b.kind !== "event" && b.onBoard !== false,
-      ...(startAt && { event: { create: { startAt, timeZone: b.timeZone } } }),
+      ...(startAt && { event: { create: {
+        startAt, timeZone: b.timeZone, eventType, customEventType: eventType === "other" ? customEventType : null,
+      } } }),
       ...(branding && { branding: { create: branding } }),
     },
   });

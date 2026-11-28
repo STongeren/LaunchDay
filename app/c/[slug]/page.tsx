@@ -1,6 +1,7 @@
 import { getLanguage } from "@/lib/language-server";
 import { translator } from "@/lib/language";
 import { formatDeliveryDate, formatEventStart } from "@/lib/campaign-schedule";
+import { eventTypeLabel } from "@/lib/event-types";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
@@ -45,7 +46,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
               <CampaignBrandingImage src={`/c/${c.slug}/branding`} style={c.branding.style} />
             </div>
           )}
-          <p className="label">{c.event ? t("Event reservation") : <>{t("Pre-order / ")}{a.uniqueBackers} {t(a.uniqueBackers === 1 ? "backer" : "backers")}</>}{t(" / by ")}{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</p>
+          <p className="label break-words">{c.event ? eventTypeLabel(c.event, t) : <>{t("Pre-order / ")}{a.uniqueBackers} {t(a.uniqueBackers === 1 ? "backer" : "backers")}</>}{t(" / by ")}{c.slug === "proof" ? t(c.sellerName) : c.sellerName}</p>
           <h1 className="font-display mt-3 text-5xl leading-[0.95] md:text-7xl">{c.slug === "proof" ? t(c.title) : c.title}</h1>
           {c.blurb && <p className="mt-4 max-w-lg text-lg">{c.slug === "proof" ? t(c.blurb) : c.blurb}</p>}
 

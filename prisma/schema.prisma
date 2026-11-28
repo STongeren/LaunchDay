@@ -35,6 +35,8 @@ model EventSettings {
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   startAt    DateTime
   timeZone   String
+  eventType       String?
+  customEventType String?
 }
 
 model CampaignBranding {

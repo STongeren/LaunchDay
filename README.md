@@ -10,6 +10,18 @@ Run `npm run db:push` to initialize an empty Proof database, then `npm run dev`.
 
 Setting a new connection URL switches databases. Existing SQLite rows stay in the SQLite file and need a separate import if they should appear in Supabase.
 
+#### Supabase production handoff
+
+Review the SQL in order before deploying to [Proof production](https://proof-launchday.vercel.app/):
+
+1. `prisma/sql/bootstrap.sql` initializes the private `proof` schema and its six base tables. Run it only against a fresh schema.
+2. `prisma/sql/event-schedule.sql` adds `EventSettings`.
+3. `prisma/sql/event-types.sql` adds the event category and custom category fields.
+
+These files define tables and do not copy existing data. Check which tables already exist before applying SQL. If migrating existing campaigns or certificates, preserve their IDs, relationships, and the existing `HMAC_SECRET` and `SIGNING_KEY`.
+
+Set `DATABASE_URL`, `PUBLIC_URL`, `HMAC_SECRET`, and `SIGNING_KEY` in Vercel's Production environment. Keep the original Mollie test configuration, or configure `MOLLIE_SIMULATOR=1` and `MOLLIE_SIMULATOR_SECRET` for a simulated checkout. Use `npm run build` to generate Prisma for the selected database provider.
+
 First, run the development server:
 
 ```bash

@@ -3,11 +3,12 @@ import { useLanguage, useTranslator } from "@/components/LanguageProvider";
 import CampaignBrandingImage from "@/components/CampaignBrandingImage";
 import { BRANDING_TYPES, MAX_BRANDING_BYTES, type BrandingStyle } from "@/lib/campaign-branding";
 import { DEFAULT_EVENT_TIME_ZONE, EVENT_TIME_ZONES, eventStart, formatEventStart, todayIn } from "@/lib/campaign-schedule";
+import { EVENT_TYPES, MAX_CUSTOM_EVENT_TYPE_LENGTH } from "@/lib/event-types";
 import Link from "next/link";
 import { useState } from "react";
 
 type F = {
-  kind: "startup" | "event";
+  reservationType: string; customEventType: string;
   title: string; blurb: string; price: string; deposit: string;
   deliveryDate: string; eventDate: string; eventTime: string; timeZone: string;
   sellerName: string; founderEmail: string; founderIban: string; onBoard: boolean;
@@ -27,7 +28,7 @@ export default function NewCampaign() {
   const t = useTranslator();
   const language = useLanguage();
   const [f, setF] = useState<F>({
-    kind: "startup", title: "", blurb: "", price: "", deposit: "5",
+    reservationType: "startup", customEventType: "", title: "", blurb: "", price: "", deposit: "5",
     deliveryDate: "", eventDate: "", eventTime: "", timeZone: DEFAULT_EVENT_TIME_ZONE,
     sellerName: "", founderEmail: "", founderIban: "", onBoard: true,
   });
@@ -41,7 +42,7 @@ export default function NewCampaign() {
   const [copied, setCopied] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState("");
-  const event = f.kind === "event";
+  const event = f.reservationType !== "startup";
   const startsAt = event ? eventStart(f.eventDate, f.eventTime, f.timeZone) : null;
   const invalidStart = event && f.eventDate && f.eventTime && (!startsAt || startsAt.getTime() <= Date.now());
 
@@ -92,7 +93,14 @@ export default function NewCampaign() {
     const r = await fetch("/api/campaigns", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...f, brandingStyle, brandingImage: branding?.src }),
+      body: JSON.stringify({
+        ...f,
+        kind: event ? "event" : "startup",
+        eventType: event ? f.reservationType : undefined,
+        customEventType: f.reservationType === "other" ? f.customEventType : undefined,
+        brandingStyle,
+        brandingImage: branding?.src,
+      }),
     }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
@@ -141,17 +149,27 @@ export default function NewCampaign() {
           <p className="label">{t("Mollie checkout included")}</p>
         </div>
         <div className="panel-body space-y-5">
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">{t("What are you taking reservations for?")}</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(["startup", "event"] as const).map((kind) => (
-                <label key={kind} className={`mb-0! flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${f.kind === kind ? "border-ink bg-paper" : "border-line"}`}>
-                  <input type="radio" name="kind" value={kind} checked={f.kind === kind} onChange={() => setF((current) => ({ ...current, kind }))} className="!min-h-0 !w-4 !shadow-none" />
-                  {t(kind === "startup" ? "Startup pre-order" : "Event")}
-                </label>
-              ))}
+          <Field id="reservationType" label={t("What are you taking reservations for?")} error={errors.reservationType && t(errors.reservationType)}>
+            <div className="relative">
+              <select
+                id="reservationType"
+                value={f.reservationType}
+                onChange={set("reservationType")}
+                className="appearance-none pr-10! text-ink focus:ring-2 focus:ring-ink/20 focus:outline-none"
+              >
+                <option value="startup">{t("Startup pre-order")}</option>
+                <optgroup label={t("Event types")}>
+                  {Object.entries(EVENT_TYPES).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+                </optgroup>
+              </select>
+              <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-2 w-2 -translate-y-2 rotate-45 border-b border-r border-current text-muted" />
             </div>
-          </fieldset>
+          </Field>
+          {f.reservationType === "other" && (
+            <Field id="customEventType" label={t("Your event type")} error={errors.customEventType && t(errors.customEventType)}>
+              <input id="customEventType" value={f.customEventType} onChange={set("customEventType")} placeholder={t("e.g. Community dinner")} maxLength={MAX_CUSTOM_EVENT_TYPE_LENGTH} required />
+            </Field>
+          )}
           <Field id="title" label={t(event ? "Event name" : "Product name")} error={errors.title && t(errors.title)}>
             <input id="title" value={f.title} onChange={set("title")} placeholder={t(event ? "Paris Design Night" : "Smart bike bell")} maxLength={80} required />
           </Field>
