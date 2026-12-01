@@ -1,74 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="public/proof-logo.png" alt="Proof" width="72">
+</p>
 
-## Getting Started
+<h1 align="center">Proof</h1>
 
-### Local feedback demo
+<p align="center"><strong>RSVPs lie. Deposits don't.</strong><br>
+Hackathon registrations with a small refundable deposit, so organisers know how many people will actually show up.</p>
 
-New registration pages are for free hackathons with a refundable test deposit of €1–€5. The public count uses confirmed simulator deposits, one registration per email address. Existing links remain usable.
+<p align="center">
+  <img src="https://img.shields.io/badge/Launch%20Day%202026-Finalist%20(top%2010)-1e3a8a" alt="Launch Day 2026 finalist">
+  <img src="https://img.shields.io/badge/payments-Mollie-0a0a0a" alt="Payments by Mollie">
+  <img src="https://img.shields.io/badge/AI-OpenAI-0a0a0a" alt="OpenAI">
+  <img src="https://img.shields.io/badge/Next.js-15-0a0a0a" alt="Next.js 15">
+</p>
 
-With Node.js 22 or newer, run `npm ci` once, then `npm run demo`. Open [Proof on localhost](http://127.0.0.1:3198/). The command creates or updates the local SQLite database, adds the sample pre-order page, and starts a local build with the Mollie simulator. Creating an event, reserving, check-in, and the simulated refund all use this database.
+<p align="center">
+  <img src="docs/screens/home.png" alt="Proof homepage" width="900">
+</p>
 
-Keep the server running while showing the demo on this computer or sharing your screen. The server listens on loopback. SQLite data stays in `prisma/dev.db-feedback` between runs. The generated local secrets stay in the ignored `.env.feedback.local`. To use another local port, set `PROOF_DEMO_PORT` before running the command.
+## Finalist at Launch Day Paris
 
-Open [Organizers](http://127.0.0.1:3198/organizer) to create a local account. New events published while signed in appear in **My events**. To add an older event, sign in, open its saved private dashboard link and choose **Add to my events**. The account then controls dashboard access. The local account flow uses a password and does not send verification or recovery emails.
+Proof was built at **Launch Day**, the hackathon by **Mollie** and **OpenAI**, hosted by Boris de Wit at Eugenia School in Paris on 28 November 2026. Out of about 70 teams, our team of two finished in the **top 10**, at our first hackathon.
 
-### Database
+The idea came from the event itself. Around 250 people signed up and fewer than half came. Free sign-ups cost nothing, so they mean nothing, and organisers buy food and rent rooms for people who stay home. After feedback from the jury on the day, we rebuilt Proof around hackathons and events.
 
-To run locally against Supabase when it is ready, stop the demo. Open **Connect** in the Proof project dashboard and set `DATABASE_URL` to the **Session pooler** PostgreSQL URL in the ignored `.env` file. Substitute the database password, URL-encode any reserved characters in it, and add `schema=proof&sslmode=require` to the query string. Set the server-side `HMAC_SECRET` and the local `PUBLIC_URL` to match the app's port. For the event refund simulator, set `MOLLIE_SIMULATOR=1` and leave `MOLLIE_API_KEY` empty.
+<p align="center">
+  <img src="docs/screens/launch-day-stage.jpg" alt="Lenny Bos, Boris de Wit and Stefano van Tongeren on stage at Launch Day" width="640">
+</p>
 
-Check the connection with `node scripts/prisma.mjs db pull --print`. This reads the schema without changing it. Once the connection and tables are confirmed, start with `npm run dev`, which regenerates Prisma for PostgreSQL. Use the same database provider when building and running a production build. For a serverless deployment, use the transaction pooler with `pgbouncer=true` for `DATABASE_URL` and the session pooler for `DIRECT_URL`. Use the same schema in both URLs. [Supabase Prisma setup](https://supabase.com/docs/guides/database/prisma)
+## How it works
 
-Setting a new connection URL switches databases. Existing SQLite rows stay in the SQLite file and need a separate import if they should appear in Supabase.
+| | Organiser | Participant |
+|---|---|---|
+| **1. Before** | Creates a hackathon page and shares the link | Reserves a place with a small deposit (€1 to €5) through Mollie checkout |
+| **2. At the door** | Searches the private guest list and checks people in | Shows the booking code |
+| **3. After** | Sees a count of confirmed people they can plan around | Gets the deposit back on check-in |
 
-#### Supabase production handoff
+One registration counts per email address, and only confirmed deposits count towards the public number.
 
-The Vercel build requires a hosted PostgreSQL `DATABASE_URL`. It rejects SQLite, a missing connection URL, and loopback PostgreSQL addresses. Share the existing public Vercel URL with visitors.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screens/new.png" alt="Create a hackathon page"></td>
+    <td width="50%"><img src="docs/screens/host.png" alt="Host dashboard with the private guest list and check-in"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Create a hackathon page</sub></td>
+    <td align="center"><sub>Host dashboard: guest list, check-in and refund</sub></td>
+  </tr>
+</table>
 
-Review the SQL in order before deploying to [Proof production](https://proof-launchday.vercel.app/):
+## Features
 
-1. `prisma/sql/bootstrap.sql` initializes the private `proof` schema and its six base tables. Run it only against a fresh schema.
-2. `prisma/sql/event-schedule.sql` adds `EventSettings`.
-3. `prisma/sql/event-types.sql` adds the event category and custom category fields.
-4. `prisma/sql/event-reservations.sql` adds the private guest list and columns for event policies and refund tracking.
-5. `prisma/sql/organizers.sql` adds organizer accounts, sessions and the event ownership link. Apply this migration before running code that reads event ownership against Supabase. The demo login is enabled by `PROOF_ORGANIZER_ACCOUNTS=1` on a loopback URL.
+- **Mollie payments**: real Mollie checkout in test mode, plus a local Mollie simulator with the same API shape (payments, refunds, webhooks) for demos without keys
+- **Check-in and refunds**: the host checks guests in from a private dashboard and requests the refund in one click
+- **Organiser accounts**: events published while signed in appear under My events
+- **OpenAI**: GPT helps write page descriptions and turns the dashboard numbers into a short plain-language summary, with a fallback when no key is set
+- **Branding**: optional company logo or banner per event
+- **English and French** interface
 
-These files define tables and do not copy existing data. Check which tables already exist before applying SQL. If migrating existing campaigns or certificates, preserve their IDs, relationships, and the existing `HMAC_SECRET` and `SIGNING_KEY`.
+## Built with
 
-Set `DATABASE_URL`, `PUBLIC_URL`, `HMAC_SECRET`, and `SIGNING_KEY` in Vercel's Production environment. Keep the original Mollie test configuration, or configure `MOLLIE_SIMULATOR=1` and `MOLLIE_SIMULATOR_SECRET` for a simulated checkout. Use `npm run build` to generate Prisma for the selected database provider.
+Next.js 15, React 19, TypeScript, Tailwind CSS 4, Prisma (SQLite locally, PostgreSQL on Supabase in production), the Mollie API client and the OpenAI API. Deployed on Vercel.
 
-Event deposits require the Mollie simulator or a Mollie test key. The host can check in and request a full test refund from the private dashboard. The simulator confirms refunds immediately. Mollie test refunds may remain requested or require review. Proof applies no no-show charge or 1% fee in this test flow.
+## Run it locally
 
-Mollie supports holding funds on supported cards with manual capture. Check-in can release an authorization. A later review would have to account for the consent terms, cancellation, evidence, an appeal window, and the payment-specific `captureBefore` deadline before any no-show capture. iDEAL is absent from Mollie's manual-capture list. [Mollie authorization guide](https://docs.mollie.com/docs/place-a-hold-for-a-payment)
-
-First, run the development server:
+Needs Node.js 22 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run demo
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://127.0.0.1:3198. The demo sets up a local SQLite database, seeds sample data and runs the Mollie simulator, so no keys or real payments are needed. Try the full host and guest flow at `/event-demo`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Database, Supabase and Vercel setup: see [docs/SETUP.md](docs/SETUP.md).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Status
 
-## Learn More
+Proof is a hackathon prototype and runs in Mollie **test mode** only: no real money moves. Today the deposit is paid at registration and refunded at check-in. The next step is holding the deposit on the card (Mollie manual capture) and capturing it only on a no-show, which needs clear consent terms, an appeal window and Mollie's capture deadline handled first.
 
-To learn more about Next.js, take a look at the following resources:
+## Team
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Stefano van Tongeren** ([@STongeren](https://github.com/STongeren))
+- **Lenny Bos**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Both students of the Associate degree Cyber Security at Hogeschool van Amsterdam.
